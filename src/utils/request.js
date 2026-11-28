@@ -5,7 +5,8 @@ import { ADDRESS } from '../common/enum';
 const API_BASE_URL = '';
 
 // 添加超时控制的辅助函数
-const fetchWithTimeout = (url, options = {}, timeout = 5000) => {
+// 云服务器接口响应偏慢，超时时间放宽到 15s，避免慢请求被中断
+const fetchWithTimeout = (url, options = {}, timeout = 15000) => {
   const controller = new AbortController();
   const { signal } = controller;
   

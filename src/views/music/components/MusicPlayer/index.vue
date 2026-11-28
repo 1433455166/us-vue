@@ -302,7 +302,6 @@ onMounted(async () => {
   // 全局音频事件监听
   audio.addEventListener('timeupdate', onTimeUpdate);
   audio.addEventListener('loadedmetadata', onLoadedMetadata);
-  audio.addEventListener('ended', onEnded);
   audio.addEventListener('play', onPlay);
   audio.addEventListener('pause', onPause);
   // 首次挂载：设置初始歌曲（若音频正在播放则保持播放状态）
@@ -338,17 +337,19 @@ onMounted(async () => {
 });
 
 onActivated(() => {
+  // 自动切歌仅在音乐播放页激活时生效，列表页有自己的 ended 处理，避免重复切歌
+  audio.addEventListener('ended', onEnded);
   if (keyHandler) window.addEventListener('keydown', keyHandler);
 });
 
 onDeactivated(() => {
+  audio.removeEventListener('ended', onEnded);
   if (keyHandler) window.removeEventListener('keydown', keyHandler);
 });
 
 onBeforeUnmount(() => {
   audio.removeEventListener('timeupdate', onTimeUpdate);
   audio.removeEventListener('loadedmetadata', onLoadedMetadata);
-  audio.removeEventListener('ended', onEnded);
   audio.removeEventListener('play', onPlay);
   audio.removeEventListener('pause', onPause);
   if (keyHandler) window.removeEventListener('keydown', keyHandler);

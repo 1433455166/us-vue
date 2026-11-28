@@ -12,7 +12,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import BackButton from '../../components/BackButton.vue'
 import MusicList from './components/MusicList.vue'
@@ -42,12 +42,27 @@ const handlePlaySong = (song) => {
   router.push({ path: '/music', query: { songId: song.id, playing: 'true' } })
 }
 
+// 音频播放结束：在列表页就地切到下一首，避免播放完直接暂停
+function handleEnded() {
+  const list = musicList.value
+  if (!list.length) return
+  let idx = list.findIndex((s) => s.id === playerState.songId)
+  if (idx === -1) idx = 0
+  idx = (idx + 1) % list.length
+  playSong(list[idx])
+}
+
 // 页面加载时检查cookie
 onMounted(() => {
   const storedPassword = Cookies.get('accessPassword')
   if (getPasswordLevel(storedPassword) > PASSWORD_LEVEL.GUEST) {
     isAuthenticated.value = true
   }
+  audio.addEventListener('ended', handleEnded)
+})
+
+onBeforeUnmount(() => {
+  audio.removeEventListener('ended', handleEnded)
 })
 </script>
 

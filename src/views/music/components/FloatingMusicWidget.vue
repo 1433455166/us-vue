@@ -101,10 +101,13 @@ onMounted(() => {
   pos.left = window.innerWidth - COLLAPSED_SIZE / 2
   pos.top = window.innerHeight / 2 - COLLAPSED_SIZE / 2
   resetIdleTimer()
+  // 监听音频结束事件：非音乐页时自动播放下一首
+  audio.addEventListener('ended', handleEnded)
 })
 
 onBeforeUnmount(() => {
   if (idleTimer) clearTimeout(idleTimer)
+  audio.removeEventListener('ended', handleEnded)
 })
 
 // 暂停时保留 3 秒再消失（卡片/球均适用）；恢复播放立即清除。
@@ -268,6 +271,12 @@ function playByOffset(offset) {
 
 const playPrev = () => playByOffset(-1)
 const playNext = () => playByOffset(1)
+
+// 全局音频结束事件：非音乐页/音乐列表页时自动播放下一首
+function handleEnded() {
+  if (HIDE_PATHS.includes(route.path)) return
+  playByOffset(1)
+}
 
 // 点击卡片进入音乐详情页（播放页），并同步当前歌曲与播放状态
 function goToDetail() {
