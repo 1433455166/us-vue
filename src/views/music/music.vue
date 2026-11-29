@@ -1,5 +1,6 @@
 <template>
   <div class="music-container">
+    <AppTopSpace />
     <PasswordGuard v-if="!isAuthenticated" @success="handleAuthSuccess" />
     <template v-else>
       <BackButton class="music-back" />
@@ -19,6 +20,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import MusicPlayer from './components/MusicPlayer/index.vue'
 import BackButton from '../../components/BackButton.vue'
+import AppTopSpace from '../../components/AppTopSpace.vue'
 import PasswordGuard from '../../components/PasswordGuard.vue'
 import Cookies from 'js-cookie'
 import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
@@ -78,7 +80,7 @@ onMounted(() => {
 .music-container {
   position: relative;
   width: 100vw;
-  height: 100vh;
+  height: var(--app-full-vh);
   overflow: hidden;
   background: #0a0a0a;
 }
@@ -86,7 +88,7 @@ onMounted(() => {
 /* 返回按钮置顶，避免被播放器遮挡 */
 .music-container :deep(.music-back) {
   position: fixed;
-  top: 12px;
+  top: calc(var(--app-top-space) + 12px);
   left: 14px;
   z-index: 100;
   color: #fff;

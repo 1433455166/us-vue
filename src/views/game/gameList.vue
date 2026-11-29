@@ -1,6 +1,7 @@
 <!-- src/views/game/gameList.vue -->
 <template>
   <div class="game-list-page">
+    <AppTopSpace />
     <PasswordGuard v-if="!isAuthenticated" @success="handleAuthSuccess" />
     <template v-else>
       <BackButton />
@@ -23,6 +24,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BackButton from '../../components/BackButton.vue'
 import DeviceCard from '../../components/DeviceCard.vue'
+import AppTopSpace from '../../components/AppTopSpace.vue'
 import PasswordGuard from '../../components/PasswordGuard.vue'
 import Cookies from 'js-cookie'
 import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
@@ -54,7 +56,7 @@ onMounted(() => {
 
 <style scoped>
 .game-list-page {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background-color: #f7f9fc;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: #333;

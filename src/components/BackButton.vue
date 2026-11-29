@@ -22,7 +22,7 @@ const goBack = () => {
 <style scoped>
 .back-button {
   position: absolute;
-  top: 8px;
+  top: calc(var(--app-top-space) + 8px);
   left: 15px;
   color: #007bff;
   cursor: pointer;

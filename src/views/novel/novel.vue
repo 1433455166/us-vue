@@ -3,6 +3,7 @@
     <PasswordGuard v-if="!isAuthenticated" @success="handleAuthSuccess" />
     <template v-else>
       <header class='header'>
+          <AppTopSpace />
           <div class="width-300">
               <h1>小说</h1>
           </div>
@@ -26,6 +27,7 @@
 import { ref, onMounted } from 'vue'
 import NovelCard from './components/NovelCard.vue'
 import PasswordGuard from '../../components/PasswordGuard.vue'
+import AppTopSpace from '../../components/AppTopSpace.vue'
 import Cookies from 'js-cookie'
 import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
 
@@ -57,7 +59,7 @@ onMounted(() => {
 
 <style scoped>
 .app {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background-color: #f7f9fc;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: #333;
@@ -72,6 +74,7 @@ onMounted(() => {
   color: white;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
 }

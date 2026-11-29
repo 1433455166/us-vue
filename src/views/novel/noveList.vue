@@ -2,6 +2,7 @@
   <div class="home-container">
       <!-- 顶部导航 -->
       <header class="home-header">
+          <AppTopSpace />
           <BackButton />
           <p>小说列表</p>
       </header>
@@ -50,6 +51,7 @@ import { useRouter } from 'vue-router'
 import BookCard from './components/BookCard.vue'
 import BackButton from '../../components/BackButton.vue'
 import SvgChevron from '../../components/svgIcon/SvgChevron.vue'
+import AppTopSpace from '../../components/AppTopSpace.vue'
 import { novels } from '../../data/novels.js'
 import Cookies from 'js-cookie'
 import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
@@ -156,7 +158,7 @@ onUnmounted(() => {
 </script>
 <style scoped>
 .home-container {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
   position: relative;
   overflow: hidden; /* 隐藏滚动条 */
@@ -172,6 +174,7 @@ onUnmounted(() => {
   z-index: 100;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   position: relative;
@@ -190,7 +193,7 @@ onUnmounted(() => {
   margin: 0 auto;
   padding: 27lpx;
   padding-bottom: 80px; /* 为底部导航留空间 */
-  height: 100vh;
+  height: var(--app-vh);
   overflow-y: auto; /* 内部可滚动 */
 
   /* 隐藏所有浏览器的滚动条 */

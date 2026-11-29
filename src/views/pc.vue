@@ -1,5 +1,6 @@
 <template>
   <div class="pc-page">
+    <AppTopSpace />
     <div class="pc-card">
       <div class="pc-icon">🖥️</div>
       <h1 class="pc-title">PC 端页面</h1>
@@ -17,6 +18,7 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue';
+import AppTopSpace from '../components/AppTopSpace.vue';
 
 const now = ref('');
 const screenWidth = ref(window.innerWidth);
@@ -46,8 +48,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .pc-page {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

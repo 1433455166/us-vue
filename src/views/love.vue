@@ -1,5 +1,6 @@
 <template>
   <div style="background-color: black">
+    <AppTopSpace />
     <canvas v-if="isAuthenticated" ref="canvas" width="100%" height="100%"></canvas>
     <PasswordGuard v-else @success="handleAuthSuccess" />
     <button
@@ -29,12 +30,14 @@
 
 <script>
 import PasswordGuard from '../components/PasswordGuard.vue'
+import AppTopSpace from '../components/AppTopSpace.vue'
 import Cookies from 'js-cookie'
 import { getPasswordLevel, PASSWORD_LEVEL } from '../common/const'
 
 export default {
   components: {
-    PasswordGuard
+    PasswordGuard,
+    AppTopSpace
   },
   data() {
     return {
@@ -77,7 +80,8 @@ export default {
     initCanvas() {
       var hearts = [];
       var wW = window.innerWidth;
-      var wH = window.innerHeight;
+      var topSpace = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-top-space')) || 0;
+      var wH = window.innerHeight - topSpace;
       // 创建画布
       var ctx = this.$refs?.canvas.getContext("2d");
       console.log(ctx);
@@ -96,7 +100,8 @@ export default {
 
       window.addEventListener("resize", function () {
         wW = window.innerWidth;
-        wH = window.innerHeight;
+        var topSpace = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-top-space')) || 0;
+        wH = window.innerHeight - topSpace;
       });
 
       function getColor() {

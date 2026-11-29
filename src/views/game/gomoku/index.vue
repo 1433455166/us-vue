@@ -1,5 +1,6 @@
 <template>
   <div class="game-wrapper">
+    <AppTopSpace />
     <BackButton class="game-back" />
     <div class="game-container">
       <!-- 开始界面 -->
@@ -122,6 +123,7 @@
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import BackButton from '../../../components/BackButton.vue'
+import AppTopSpace from '../../../components/AppTopSpace.vue'
 import GomokuStart from './components/GomokuStart.vue'
 import GomokuBoard from './components/GomokuBoard.vue'
 import GomokuOverModal from './components/GomokuOverModal.vue'

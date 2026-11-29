@@ -360,8 +360,8 @@ onBeforeUnmount(() => {
 .qq-player {
   position: relative;
   width: 100%;
-  height: 100vh;
-  min-height: 100vh;
+  height: var(--app-vh);
+  min-height: var(--app-vh);
   display: flex;
   flex-direction: column;
   color: #fff;

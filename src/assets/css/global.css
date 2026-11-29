@@ -13,6 +13,15 @@
   box-sizing: border-box;
 }
 
+:root {
+  /* 顶部预留空间，由 App.vue 根据 URL 参数动态设置（默认开启，44px） */
+  --app-top-space: 0px;
+  /* 扣除顶部预留空间后的可视高度，各页面用其替代 100vh */
+  --app-vh: calc(100vh - var(--app-top-space));
+  /* 完整可视高度，页面根节点使用 */
+  --app-full-vh: 100vh;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;

@@ -1,5 +1,6 @@
 <template>
   <div class="lyrics-page">
+    <AppTopSpace />
     <audio 
       ref="audioRef" 
       @timeupdate="updateProgress" 
@@ -57,6 +58,7 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BackButton from '../components/BackButton.vue'
+import AppTopSpace from '../components/AppTopSpace.vue'
 import musicListData from '../data/musicList.json'
 import { getAssetUrl } from '../utils/asset'
 
@@ -277,7 +279,7 @@ onUnmounted(() => {
 
 <style scoped>
 .lyrics-page {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
   padding: 20px;
   padding-bottom: 120px;
@@ -348,7 +350,7 @@ onUnmounted(() => {
 /* 歌词区域 */
 .lyrics-content-wrapper {
   width: 100%;
-  height: calc(100vh - 300px);
+  height: calc(var(--app-vh) - 300px);
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
@@ -452,7 +454,7 @@ audio {
   }
   
   .lyrics-content-wrapper {
-    height: calc(100vh - 280px);
+    height: calc(var(--app-vh) - 280px);
   }
 }
 </style>

@@ -1,5 +1,6 @@
 <template>
   <div class="game-wrapper">
+    <AppTopSpace />
     <BackButton class="game-back" />
     <div class="game-container">
       <!-- 开始界面：点击开始后才进入倒计时 -->
@@ -91,10 +92,12 @@
 
 <script>
 import BackButton from '../../components/BackButton.vue'
+import AppTopSpace from '../../components/AppTopSpace.vue'
 
 export default {
   components: {
-    BackButton
+    BackButton,
+    AppTopSpace
   },
   data() {
     return {
@@ -260,9 +263,10 @@ export default {
 
 <style scoped>
 .game-wrapper {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background: linear-gradient(145deg, #1a5f7a, #0e3b4a);
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   font-family: Arial, sans-serif;

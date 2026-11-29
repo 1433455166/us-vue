@@ -100,4 +100,13 @@ router.beforeEach((to) => {
   }
 });
 
+// 路由跳转时保留 topSpace 参数（无论默认 44 还是 0），
+// 避免跳转后参数丢失导致刷新时顶部空间样式异常
+router.beforeEach((to, from) => {
+  const topSpace = from.query.topSpace;
+  if (topSpace !== undefined && to.query.topSpace === undefined) {
+    return { ...to, query: { ...to.query, topSpace } };
+  }
+});
+
 export default router;

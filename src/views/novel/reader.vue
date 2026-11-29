@@ -1,5 +1,6 @@
 <template>
   <div class="reader-container" :class="readerTheme">
+    <AppTopSpace />
     <!-- 头部 - 滑动淡入淡出 -->
     <transition name="header-slide">
       <ReaderHeader 
@@ -87,6 +88,7 @@ import ReaderControls from './components/ReaderControls.vue'
 import ChapterList from './components/ChapterList.vue'
 import ReaderSettings from './components/ReaderSettings.vue'
 import Loading from '../../components/Loading/default.vue';
+import AppTopSpace from '../../components/AppTopSpace.vue';
 import Cookies from 'js-cookie';
 import { useRoute } from 'vue-router'
 import { novels } from '../../data/novels.js'
@@ -550,7 +552,7 @@ onUnmounted(() => {
 
 .reader-container {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-full-vh);
   display: flex;
   flex-direction: column;
   transition: background-color 0.3s ease;
@@ -581,7 +583,7 @@ onUnmounted(() => {
 }
 
 .reader-loading {
-    height: 100vh;
+    height: var(--app-vh);
     justify-content: center !important;
 }
 

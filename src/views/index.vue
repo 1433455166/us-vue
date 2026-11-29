@@ -1,12 +1,13 @@
 <template>
   <div class="app">
     <header ref="headerRef" class='header'>
+        <AppTopSpace />
         <div class="header-icons">
             <button class="icon-entry" title="网站声明" aria-label="网站声明" @click="goDeclaration">📜</button>
             <button class="icon-entry" title="访问密码" aria-label="访问密码" @click="showPasswordGuardFlag = true">🔑</button>
         </div>
         <div class="width-300">
-            <h2>陈大爷个人项目</h2>
+            <h2>陈大爷</h2>
             <div class="clock">{{ currentTime }}</div>
         </div>
     </header>
@@ -63,6 +64,7 @@ import DeviceCard from '../components/DeviceCard.vue'
 import DailyPop from '../components/DailyPop.vue'
 import PasswordModal from '../components/PasswordModal.vue'
 import BaseModal from '../components/Modal/BaseModal.vue';
+import AppTopSpace from '../components/AppTopSpace.vue';
 
 // 卡片数据
 const cards = ref([
@@ -159,7 +161,8 @@ onMounted(() => {
     // 使用 clientHeight 包含 padding 但不包含 border
     // 或使用 offsetHeight 包含 padding 和 border
     const computedStyle = window.getComputedStyle(headerRef.value)
-    const height = headerRef.value.clientHeight + 
+    const topSpace = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-top-space')) || 0
+    const height = headerRef.value.clientHeight - topSpace +
                    parseFloat(computedStyle.paddingTop) + 
                    parseFloat(computedStyle.paddingBottom)
     
@@ -206,7 +209,7 @@ const handleConfirm = () => {
 
 <style scoped>
 .app {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background-color: #f7f9fc;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: #333;
@@ -221,6 +224,7 @@ const handleConfirm = () => {
   color: white;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   /* 确保没有 transform 干扰 */
@@ -231,7 +235,7 @@ const handleConfirm = () => {
 .header-icons {
   position: absolute;
   right: 1rem;
-  top: 1rem;
+  top: calc(var(--app-top-space) + 1rem);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -301,7 +305,7 @@ const handleConfirm = () => {
   gap: 1.5rem;
   padding: 1rem;
   margin: 0 auto;
-  max-height: calc(100vh - var(--header-height));
+  max-height: calc(var(--app-vh) - var(--header-height));
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;

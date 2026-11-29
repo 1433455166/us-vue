@@ -1,6 +1,7 @@
 <template>
   <div class="declaration-container">
     <div class="declaration-content">
+      <AppTopSpace />
       <BackButton />
       
       <h1>网站声明</h1>
@@ -22,11 +23,12 @@
 
 <script setup>
 import BackButton from '../components/BackButton.vue'
+import AppTopSpace from '../components/AppTopSpace.vue'
 </script>
 
 <style scoped>
 .declaration-container {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background-color: #f9f9f9;
   display: flex;
   justify-content: center;
@@ -39,7 +41,7 @@ import BackButton from '../components/BackButton.vue'
   border-radius: 8px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   width: 100%;
-  height: 100vh;
+  height: var(--app-full-vh);
   line-height: 1.6;
   color: #333;
   position: relative;

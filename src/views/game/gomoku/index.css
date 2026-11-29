@@ -1,7 +1,8 @@
 .game-wrapper {
-  min-height: 100vh;
+  min-height: var(--app-full-vh);
   background: linear-gradient(145deg, #1a5f7a, #0e3b4a);
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   font-family: Arial, sans-serif;

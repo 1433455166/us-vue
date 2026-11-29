@@ -244,7 +244,7 @@ const nextSong = () => playByOffset(1)
   display: flex;
   flex-direction: column;
   gap: 15px;
-  max-height: calc(100vh - 336lpx);
+  max-height: calc(var(--app-vh) - 336lpx);
   overflow-y: auto;
   padding-bottom: 10px;
 }

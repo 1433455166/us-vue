@@ -1,6 +1,7 @@
 <template>
   <div class="chat-container">
     <div class="chat-header">
+      <AppTopSpace />
       <h2>即时聊天室</h2>
       <div :class="['status', connected ? 'online' : 'offline']">
         {{ connected ? '已连接' : '未连接' }}
@@ -33,9 +34,13 @@
 
 <script>
 import { ADDRESS } from '../common/enum.ts';
+import AppTopSpace from '../components/AppTopSpace.vue';
 
 export default {
   name: 'Chat',
+  components: {
+    AppTopSpace
+  },
   data() {
     return {
       messages: [],
@@ -127,7 +132,7 @@ export default {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: var(--app-full-vh);
 }
 
 .chat-header {
