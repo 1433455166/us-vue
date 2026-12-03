@@ -4,6 +4,8 @@
     {
       "id": "nightfall",
       "folderName": null,
+      "novelName": "conte",
+      "volumeNumber": 1,
       "title": "黑夜降临",
       "author": "仁痴·恩痴",
       "cover": "images/novel/nightfall.png",
@@ -23,6 +25,7 @@
     {
       "id": "unsheathed",
       "folderName": null,
+      "novelName": "unsheathed",
       "title": "剑来",
       "author": "烽火戏诸侯",
       "cover": "images/novel/unsheathed001.webp",
@@ -41,6 +44,8 @@
     {
       "id": "threeBody1",
       "folderName": "threeBody",
+      "novelName": "threeBody",
+      "volumeNumber": 1,
       "title": "三体",
       "author": "刘慈欣",
       "cover": "images/novel/trisomy002.png",
@@ -59,6 +64,8 @@
     {
       "id": "threeBody2",
       "folderName": "threeBody",
+      "novelName": "threeBody",
+      "volumeNumber": 2,
       "title": "三体2",
       "author": "刘慈欣",
       "cover": "images/novel/trisomy003.png",
@@ -77,6 +84,8 @@
     {
       "id": "threeBody3",
       "folderName": "threeBody",
+      "novelName": "threeBody",
+      "volumeNumber": 3,
       "title": "三体3",
       "author": "刘慈欣",
       "cover": "images/novel/trisomy004.png",

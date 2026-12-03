@@ -11,6 +11,15 @@ const FALLBACK_LOCAL = '192.168.31.39:731';
 export default defineConfig(({ command, mode }) => {
     const env = loadEnv(mode, process.cwd());
     const BACKEND_ADDRESS = env.VITE_ADDRESS || FALLBACK_LOCAL;
+    // 后端协议：默认 http（本地/内网后端）；线上后端仅监听 HTTPS 端口时，在 .env 里设 VITE_PROTOCOL=https
+    // 若直接给 VITE_ADDRESS 加 https:// 前缀，会破坏 enum.ts 里 ADDRESS 的 `${protocol}//${ADDRESS}` 拼接，故协议单独配置
+    const BACKEND_PROTOCOL = env.VITE_PROTOCOL || 'http';
+    // 路径前缀处理：
+    //   - 本地直连 Java 后端（http）：Java 路由是 /lz-api/...，需去掉前端统一加的 /lzApi 前缀
+    //   - 线上（https）：nginx 已用 /lzApi 前缀做反向代理，不能再去掉，否则会命中 SPA 回退
+    const LZAPI_REWRITE = BACKEND_PROTOCOL === 'http'
+        ? (path) => path.replace(/^\/lzApi/, '')
+        : null;
 
     return {
     // 本地启动时由 dev server 直接托管 public 目录；打包时不复制 public（静态资源托管在远程服务器，见 src/utils/asset.js）
@@ -27,16 +36,16 @@ export default defineConfig(({ command, mode }) => {
     server: {
         proxy: {
             '/lzApi': {
-                // 代理仅在本地 dev server 生效，始终指向本地后端
-                target: `http://${BACKEND_ADDRESS}`,
+                // 代理仅在本地 dev server 生效，协议由 VITE_PROTOCOL 决定（http/https）
+                target: `${BACKEND_PROTOCOL}://${BACKEND_ADDRESS}`,
                 changeOrigin: true,
-                rewrite: (path) => path.replace(/^\/lzApi/, '')
+                ...(LZAPI_REWRITE ? { rewrite: LZAPI_REWRITE } : {})
             },
             '/chat': {
                 // WebSocket 代理（仅 dev server 生效，线上由 nginx 反代 /chat）：
                 // HTTPS 页面无法直连 ws:// 后端（混合内容拦截），
                 // 前端连 wss://<dev 域名>/chat，由此转发到 Java 后端的 /chat 端点
-                target: `ws://${BACKEND_ADDRESS}`,
+                target: `${BACKEND_PROTOCOL === 'https' ? 'wss' : 'ws'}://${BACKEND_ADDRESS}`,
                 ws: true,
                 changeOrigin: true
             }

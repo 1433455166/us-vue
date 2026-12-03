@@ -7,22 +7,22 @@
       @click="handleToggle"
       :style="{ justifyContent: chapter.volumeId ? 'center' : 'space-between' }"
     >
-      <div class="item-main">
+      <div :class="!hasChildren ? 'item-main-left' : 'item-main'">
         <!-- 展开箭头 -->
         <span v-if="hasChildren" class="arrow">
           {{ isExpanded ? "▼" : "▶" }}
         </span>
 
         <span v-if="chapter.id" @click.stop="selectChapter(chapter.id)">
-          第{{ chapter.id }}章
+          {{ chapter.id }} {{ hasChildren ? null :  chapter.title  }}
         </span>
       </div>
 
       <span
-        class="chapter-title"
+        :class="hasChildren ? 'chapter-title' : ''"
         @click="chapter.id && selectChapter(chapter.id)"
       >
-        {{ hasChildren ?  `第${chapter.volumeId}卷${chapter.title}`  :  chapter.title  }}
+        {{ hasChildren ?  `第${chapter.volumeId}卷 ${chapter.title}`  : null }}
       </span>
 
       <div class="item-meta" v-if="chapter.wordCount">
@@ -91,6 +91,14 @@ const selectChapter = (id) => {
     padding: 12lpx 24lpx;
     line-height: 64lpx;
     border-top: 3lpx solid #eee;
+}
+
+.item-main-left {
+    text-align: start;
+    width: 500lpx;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .chapter-wrapper:first-child {

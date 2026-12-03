@@ -11,6 +11,11 @@ export const getNovelList = (params) => request.post("/lz-api/getNovelList", par
 export const getNovelChapterContent = (params) => request.post("/lz-api/getNovelChapterContent", params);
 export const getNovelVolume = (params) => request.post("/lz-api/getNovelVolume", params);
 
+// 剑来：分卷目录（novel.table，数据库接口）
+export const getNovelTable = (params) => request.post("/lz-api/novel.table", params);
+// 剑来：章节正文（novel.chapterInfo，数据库接口）
+export const getNovelChapterInfo = (params) => request.post("/lz-api/novel.chapterInfo", params);
+
 // 获取 每日弹窗 数据
 export const getPopDaily = () => request.get("/lz-api/pop.daily");
 export const getPopDailyV2 = () => request.get("/lz-api/pop.daily.v2");

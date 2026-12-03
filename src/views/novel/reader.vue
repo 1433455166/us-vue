@@ -93,7 +93,7 @@ import Cookies from 'js-cookie';
 import { useRoute } from 'vue-router'
 import { novels } from '../../data/novels.js'
 import threeBoby1 from '../../data/threeBody/threeBoby1.json'
-import { getNovelData, getNovelList, getNovelChapterContent, getNovelVolume } from "../../utils/api";
+import { getNovelData, getNovelChapterContent, getNovelVolume, getNovelTable, getNovelChapterInfo } from "../../utils/api";
 
 // 响应式数据
 const loading = ref(true)
@@ -108,35 +108,85 @@ const route = useRoute()
 // 根据路由参数获取小说ID
 const novelId = route.params.id
 
-// 加载剑来小说数据（使用新的接口）
-const loadUnsheathedNovelData = async () => {
+// 当前小说元信息：novelName 表示走数据库接口（novel.table / novel.chapterInfo），volumeNumber 为单卷（三体1/2/3）
+const currentNovel = novels.find(n => n.id === novelId)
+
+// 加载数据库接口小说数据（剑来多卷、三体1/2/3 单卷）
+const loadDbNovelData = async () => {
   loading.value = true
   error.value = false
   isShortNovel.value = false
   
   try {
     // 1. 获取小说信息
-    novelInfo.value = novels.find(n => n.id === novelId) || novels[0];
+    novelInfo.value = currentNovel || novels[0];
+    const { novelName } = currentNovel;
 
-    // 2. 获取章节列表
-    const listRes = await getNovelList({ novelName: novelId, folderName: novelInfo.value.folderName });
-    
-    const data = listRes?.data || {};
-    
-    // 处理数据结构，与普通小说保持一致
-    if (listRes?.success && data?.chapters?.length > 0) {
-      // 平铺章节数据
-      chapters.value = data.chapters;
-    } else if (listRes?.success && data?.volume?.length > 0) {
-      // 分卷数据
-      chapters.value = data.volume;
-    } else if (listRes?.success && data?.volumes?.length > 0) {
-      // 分卷数据
-      chapters.value = data.volumes;
+    // 2. 获取目录（novel.table）
+    if (currentNovel.volumeNumber) {
+      // 单卷小说（三体1/2/3）：直接传 volumeNumber（1/2/3）获取对应卷
+      const res = await getNovelTable({ novelName, volumeNumber: currentNovel.volumeNumber });
+      const vol = res?.data?.currentVolume;
+      chapters.value = res?.success && vol?.chapters?.length > 0
+        ? vol.chapters.map((ch) => ({
+            id: ch.chapterId,    // 卷内章节号（即原书章节号）
+            title: ch.title,
+            wordCount: ch.wordCount,
+          }))
+        : [];
+      if (chapters.value.length === 0) {
+        console.warn('API返回章节列表异常，使用本地数据')
+        chapters.value = threeBoby1.chapters || []
+      }
     } else {
-      // 回退到本地JSON数据
-      console.warn('API返回章节列表异常，使用本地数据')
-      chapters.value = threeBoby1.chapters || []
+      // 多卷小说（剑来）：逐卷加载并合并
+      const listRes = await getNovelTable({ novelName });
+      const data = listRes?.data || {};
+      const volumeSummaries = data?.volumes || [];
+
+      if (listRes?.success && volumeSummaries.length > 0) {
+        // 首次请求已返回第一卷目录，其余卷并行拉取
+        const volumeMap = new Map();
+        const currentVolume = data?.currentVolume;
+        if (currentVolume?.chapters?.length > 0) {
+          volumeMap.set(currentVolume.volumeId, currentVolume);
+        }
+
+        const restVolumeIds = volumeSummaries
+          .map((v) => v.volumeId)
+          .filter((vid) => !volumeMap.has(vid));
+
+        const restResults = await Promise.allSettled(
+          restVolumeIds.map((vid) => getNovelTable({ novelName, volumeNumber: vid }))
+        );
+        restResults.forEach((result) => {
+          if (result.status === 'fulfilled') {
+            const vol = result.value?.data?.currentVolume;
+            if (vol?.chapters?.length > 0) {
+              volumeMap.set(vol.volumeId, vol);
+            }
+          }
+        });
+
+        // 按卷号顺序合并，并给每个章节分配全局连续序号（供导航与定位）
+        let seq = 0;
+        chapters.value = volumeSummaries
+          .map((summary) => volumeMap.get(summary.volumeId))
+          .filter(Boolean)
+          .map((vol) => ({
+            volumeId: vol.volumeId,
+            title: vol.title,
+            chapters: vol.chapters.map((ch) => ({
+              id: ++seq,          // 全局连续序号
+              dbId: ch.id,        // 数据库主键，用于正文接口
+              title: ch.title,
+              wordCount: ch.wordCount,
+            })),
+          }));
+      } else {
+        console.warn('API返回章节列表异常，使用本地数据')
+        chapters.value = threeBoby1.chapters || []
+      }
     }
     
     // 3. 设置当前章节并加载内容
@@ -161,11 +211,11 @@ const loadUnsheathedNovelData = async () => {
     }
     
   } catch (err) {
-    console.error('加载剑来小说数据失败:', err)
+    console.error('加载小说数据失败:', err)
     error.value = true
     
     // 出错时使用本地数据
-    novelInfo.value = novels.find(n => n.id === 'unsheathed') || novels[0]
+    novelInfo.value = currentNovel || novels[0]
     chapters.value = threeBoby1.chapters || []
     if (chapters.value.length > 0) {
       currentChapter.value = chapters.value[0]
@@ -247,31 +297,59 @@ const loadNormalNovelData = async () => {
   }
 }
 
+// 正文统一规整为段落数组（数据库正文以换行符分隔段落）
+const normalizeContent = (content) => {
+  if (Array.isArray(content)) return content;
+  if (typeof content === 'string') {
+    return content
+      .split(/\r?\n|\\n/)
+      .filter((p) => p.trim() !== '');
+  }
+  return [];
+};
+
 // 加载指定章节的内容
 const loadChapterContent = async (chapterId) => {
   try {
-    const chapterRes = await getNovelChapterContent({ 
-      novelName: novelId, 
-      folderName: novelInfo.value.folderName, 
-      chapterId: chapterId 
-    });
+    let chapterRes;
+    const novelName = currentNovel?.novelName;
+    if (novelName) {
+      if (currentNovel.volumeNumber) {
+        // 单卷小说（三体1/2/3）：传 volumeNumber + 卷内章节号
+        chapterRes = await getNovelChapterInfo({ novelName, volumeNumber: currentNovel.volumeNumber, chapterId });
+      } else {
+        // 多卷小说（剑来）：未传 volumeNumber 时，chapterId 表示目录接口返回的数据库主键 id
+        const flat = chapterData.value;
+        const target = flat.find(c => c.id === chapterId);
+        chapterRes = await getNovelChapterInfo({ novelName, chapterId: target?.dbId ?? chapterId });
+      }
+    } else {
+      chapterRes = await getNovelChapterContent({ 
+        novelName: novelId, 
+        folderName: novelInfo.value.folderName, 
+        chapterId: chapterId 
+      });
+    }
     
     if (chapterRes?.success && chapterRes.data) {
       // 使用平铺的章节数据来查找章节信息
       const flatChapters = chapterData.value;
       const chapterInfo = flatChapters.find(c => c.id === chapterId);
       
+      // 正文统一规整为段落数组
+      const content = normalizeContent(chapterRes.data.content);
+      
       if (chapterInfo) {
         currentChapter.value = {
           ...chapterInfo,
-          content: Array.isArray(chapterRes.data.content) ? chapterRes.data.content : [chapterRes.data.content]
+          content
         };
       } else {
         // 如果章节不在列表中，创建新章节对象
         currentChapter.value = {
           id: chapterId,
           title: chapterRes.data.title || `第${chapterId}章`,
-          content: Array.isArray(chapterRes.data.content) ? chapterRes.data.content : [chapterRes.data.content]
+          content
         };
       }
     } else {
@@ -297,11 +375,55 @@ const loadChapterContent = async (chapterId) => {
   }
 }
 
+// 加载短篇小说数据（数据库接口 novel.chapterInfo，volumeNumber 为数据库主键 id）
+const loadDbShortNovelData = async () => {
+  loading.value = true
+  error.value = false
+  isShortNovel.value = true
+  
+  try {
+    novelInfo.value = currentNovel || novels[0];
+    const { novelName } = currentNovel;
+
+    // 短篇小说没有目录，直接通过 chapterInfo 读取正文
+    const res = await getNovelChapterInfo({ novelName, volumeNumber: currentNovel.volumeNumber || 1 });
+
+    if (res?.success && res.data) {
+      const singleChapter = {
+        id: 1,
+        title: res.data.title || novelInfo.value.title || '正文',
+        content: normalizeContent(res.data.content),
+      };
+      chapters.value = [singleChapter];
+      currentChapter.value = singleChapter;
+    } else {
+      console.warn('短篇小说接口返回异常');
+      currentChapter.value = {
+        id: 1,
+        title: novelInfo.value.title || '正文',
+        content: ['本章节内容正在准备中...']
+      };
+    }
+  } catch (err) {
+    console.error('加载短篇小说数据失败:', err);
+    error.value = true;
+    currentChapter.value = {
+      id: 1,
+      title: (currentNovel || novels[0])?.title || '正文',
+      content: ['加载失败，请稍后重试...']
+    };
+  } finally {
+    loading.value = false
+  }
+}
+
 // 加载数据
 const loadNovelData = async () => {
-  // 针对剑来小说使用新的接口方式
-  if (novelId === 'unsheathed') {
-    await loadUnsheathedNovelData();
+  // 配置了 novelName 的小说使用数据库接口；短篇小说直接走 chapterInfo
+  if (currentNovel?.novelName && currentNovel.novelType === 'short') {
+    await loadDbShortNovelData();
+  } else if (currentNovel?.novelName) {
+    await loadDbNovelData();
   } else {
     await loadNormalNovelData();
   }
