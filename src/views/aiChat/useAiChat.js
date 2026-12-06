@@ -6,6 +6,26 @@ import { normalizeBaseUrl, resolveRequestBaseUrl, fetchModels, streamChat, gener
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000
 const STORAGE_KEY = 'ai_chat_sessions_v1'
 const CONFIG_KEY = 'ai_chat_config_v1'
+const IMAGE_MODEL_KEYWORDS = [
+  'dall', 'gpt-image', 'image', 'flux', 'stable-diffusion', 'sdxl', 'sd_xl',
+  'midjourney', 'imagen', 'cogview', 'wanx', 'seedream', 'kolors',
+  'playground', 'recraft', 'ideogram', 'hunyuan-image', 'text-to-image'
+]
+
+function isImageModel(model) {
+  const text = `${model?.id || ''} ${model?.name || ''}`.toLowerCase()
+  return IMAGE_MODEL_KEYWORDS.some((keyword) => text.includes(keyword))
+}
+
+const VIDEO_MODEL_KEYWORDS = [
+  'video', 'sora', 'veo', 'kling', 'runway', 'pika', 'luma', 'hailuo',
+  'vidu', 'pixverse', 'cogvideo', 'seedance', 'mochi'
+]
+
+function isVideoModel(model) {
+  const text = `${model?.id || ''} ${model?.name || ''}`.toLowerCase()
+  return VIDEO_MODEL_KEYWORDS.some((keyword) => text.includes(keyword))
+}
 
 export function useAiChat() {
   const router = useRouter()
@@ -20,14 +40,19 @@ export function useAiChat() {
   const messagesRef = ref(null)
 
   const config = reactive({ baseUrl: '', apiKey: '', models: [] })
-  const currentModelId = ref('')
-  const mode = ref('chat')
+  const chatModelId = ref('')
+  const imageModelId = ref('')
   const isLoadingModels = ref(false)
 
   let abortController = null
   let idCounter = 0
 
   const activeSession = computed(() => sessions.value.find((s) => s.id === activeSessionId.value) || sessions.value[0] || null)
+  const mode = computed(() => activeSession.value?.type || 'chat')
+
+  const chatModels = computed(() => config.models.filter((m) => !isImageModel(m) && !isVideoModel(m)))
+
+  const imageModels = computed(() => config.models.filter((m) => isImageModel(m) && !isVideoModel(m)))
 
   function genId() {
     return `${Date.now()}_${idCounter++}`
@@ -47,18 +72,43 @@ export function useAiChat() {
       config.baseUrl = data.baseUrl || ''
       config.apiKey = data.apiKey || ''
       config.models = Array.isArray(data.models) ? data.models : []
-      currentModelId.value = data.currentModelId || config.models[0]?.id || ''
+      chatModelId.value = data.chatModelId || ''
+      imageModelId.value = data.imageModelId || ''
     } catch (e) {}
   }
 
   function saveConfig() {
     try {
-      localStorage.setItem(CONFIG_KEY, JSON.stringify({ ...config, currentModelId: currentModelId.value }))
+      localStorage.setItem(CONFIG_KEY, JSON.stringify({ ...config, chatModelId: chatModelId.value, imageModelId: imageModelId.value }))
     } catch (e) {}
   }
 
   function toggleConfig() {
     showConfig.value = !showConfig.value
+  }
+
+  function applyModelDefaults() {
+    if (!chatModels.value.some((m) => m.id === chatModelId.value)) {
+      chatModelId.value = chatModels.value[0]?.id || ''
+    }
+    if (!imageModels.value.some((m) => m.id === imageModelId.value)) {
+      imageModelId.value = imageModels.value[0]?.id || ''
+    }
+  }
+
+  function saveModelConfig() {
+    saveConfig()
+  }
+
+  function buildCandidates(selectedId, models) {
+    const list = []
+    const push = (m) => {
+      if (m?.id && !list.some((x) => x.id === m.id)) list.push(m)
+    }
+    const selected = models.find((m) => m.id === selectedId)
+    if (selected) push(selected)
+    models.forEach(push)
+    return list
   }
 
   function cleanupExpired() {
@@ -70,10 +120,11 @@ export function useAiChat() {
     }
   }
 
-  function createSession() {
+  function createSession(type = 'chat') {
     const session = {
       id: genId(),
       title: '新会话',
+      type: type === 'image' ? 'image' : 'chat',
       createdAt: Date.now(),
       updatedAt: Date.now(),
       startedAt: null,
@@ -83,8 +134,14 @@ export function useAiChat() {
     return session
   }
 
-  function newSession() {
-    const session = createSession()
+  function newSession(type = 'chat') {
+    const t = type === 'image' ? 'image' : 'chat'
+    const models = t === 'image' ? imageModels.value : chatModels.value
+    if (!models.length) {
+      message.warning(t === 'image' ? '请先配置生图模型' : '请先配置对话模型')
+      return
+    }
+    const session = createSession(t)
     activeSessionId.value = session.id
     persist()
     nextTick(scrollToBottom)
@@ -99,16 +156,6 @@ export function useAiChat() {
   }
 
   function deleteSession(id) {
-    if (sessions.value.length <= 1) {
-      const s = sessions.value[0]
-      s.messages = []
-      s.title = '新会话'
-      s.startedAt = null
-      s.updatedAt = Date.now()
-      activeSessionId.value = s.id
-      persist()
-      return
-    }
     sessions.value = sessions.value.filter((s) => s.id !== id)
     if (activeSessionId.value === id) {
       activeSessionId.value = sessions.value[0]?.id ?? null
@@ -158,27 +205,10 @@ export function useAiChat() {
       return
     }
     config.models = list
-    if (!config.models.some((m) => m.id === currentModelId.value)) {
-      currentModelId.value = list[0].id
-    }
+    applyModelDefaults()
     saveConfig()
     showConfig.value = false
     message.success(`API 配置已保存，共 ${list.length} 个可用模型`)
-  }
-
-  function setMode(m) {
-    mode.value = m
-  }
-
-  function buildCandidates() {
-    const list = config.models || []
-    if (!list.length) return []
-    const ids = list.map((m) => m.id)
-    if (currentModelId.value && ids.includes(currentModelId.value)) {
-      const idx = ids.indexOf(currentModelId.value)
-      return [...ids.slice(idx), ...ids.slice(0, idx)]
-    }
-    return ids
   }
 
   function goBack() {
@@ -217,8 +247,9 @@ export function useAiChat() {
 
     let session = activeSession.value
     if (!session) {
-      session = createSession()
-      activeSessionId.value = session.id
+      const created = createSession()
+      activeSessionId.value = created.id
+      session = activeSession.value
     }
     if (!session.startedAt) {
       session.startedAt = Date.now()
@@ -236,15 +267,15 @@ export function useAiChat() {
     loading.value = true
 
     const aiId = genId()
-    const aiMsg = { id: aiId, role: 'assistant', content: '', image: '', model: '', timestamp: Date.now() }
-    session.messages.push(aiMsg)
+    session.messages.push({ id: aiId, role: 'assistant', content: '', image: '', model: '', timestamp: Date.now() })
+    const aiMsg = session.messages.find((m) => m.id === aiId)
     nextTick(scrollToBottom)
 
     const controller = new AbortController()
     abortController = controller
 
     try {
-      if (mode.value === 'image') {
+      if (session.type === 'image') {
         await runImageGeneration(text, aiMsg, controller)
       } else {
         await runChat(session, aiMsg, controller)
@@ -263,18 +294,27 @@ export function useAiChat() {
       .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }))
 
     const { baseUrl, proxyTarget } = resolveRequestBaseUrl(config.baseUrl)
-    const candidates = buildCandidates()
-    let full = ''
-    let usedModelId = ''
-    let lastError = null
+    const candidates = buildCandidates(chatModelId.value, chatModels.value)
+    if (!candidates.length) {
+      aiMsg.content = '未选择对话模型'
+      return
+    }
 
-    for (const modelId of candidates) {
+    let full = ''
+    let lastError = null
+    let usedModel = null
+
+    for (const model of candidates) {
       if (controller.signal.aborted) break
+      full = ''
+      aiMsg.content = ''
+      usedModel = model
+      aiMsg.model = model.name || model.id
       try {
         full = await streamChat({
           baseUrl,
           apiKey: config.apiKey,
-          model: modelId,
+          model: model.id,
           messages: history,
           signal: controller.signal,
           proxyTarget,
@@ -282,75 +322,77 @@ export function useAiChat() {
             full = t
             aiMsg.content = t
             session.updatedAt = Date.now()
-            persist()
             nextTick(scrollToBottom)
           }
         })
-        usedModelId = modelId
         break
       } catch (e) {
-        if (e?.name === 'AbortError') {
-          lastError = e
-          break
-        }
         lastError = e
+        if (e?.name === 'AbortError') break
         full = ''
         aiMsg.content = ''
       }
     }
 
-    if (usedModelId) {
-      currentModelId.value = usedModelId
-      saveConfig()
-      const usedModel = config.models.find((m) => m.id === usedModelId)
-      aiMsg.model = usedModel?.name || usedModel?.id || usedModelId
-      if (!full) aiMsg.content = '（无回复内容）'
+    if (full) {
+      aiMsg.content = full
+      if (usedModel && usedModel.id !== chatModelId.value) {
+        chatModelId.value = usedModel.id
+        saveConfig()
+      }
     } else if (lastError?.name === 'AbortError') {
-      aiMsg.content = full ? `${full} （已停止生成）` : '（已停止生成）'
+      aiMsg.content = '（已停止生成）'
+    } else if (lastError) {
+      aiMsg.content = `请求失败：${lastError?.message || '模型调用失败'}`
     } else {
-      aiMsg.content = `请求失败：${lastError?.message || '无可用模型'}`
+      aiMsg.content = '（无回复内容）'
     }
   }
 
   async function runImageGeneration(text, aiMsg, controller) {
     const { baseUrl, proxyTarget } = resolveRequestBaseUrl(config.baseUrl)
-    const candidates = buildCandidates()
-    let imageUrl = ''
-    let usedModelId = ''
-    let lastError = null
+    const candidates = buildCandidates(imageModelId.value, imageModels.value)
+    if (!candidates.length) {
+      aiMsg.content = '未选择生图模型'
+      return
+    }
 
-    for (const modelId of candidates) {
+    let imageUrl = ''
+    let lastError = null
+    let usedModel = null
+
+    for (const model of candidates) {
       if (controller.signal.aborted) break
+      usedModel = model
+      aiMsg.model = model.name || model.id
       try {
         imageUrl = await generateImage({
           baseUrl,
           apiKey: config.apiKey,
-          model: modelId,
+          model: model.id,
           prompt: text,
           signal: controller.signal,
           proxyTarget
         })
-        usedModelId = modelId
         break
       } catch (e) {
-        if (e?.name === 'AbortError') {
-          lastError = e
-          break
-        }
         lastError = e
+        if (e?.name === 'AbortError') break
       }
     }
 
-    if (usedModelId) {
-      currentModelId.value = usedModelId
-      saveConfig()
-      const usedModel = config.models.find((m) => m.id === usedModelId)
-      aiMsg.model = usedModel?.name || usedModel?.id || usedModelId
+    if (imageUrl) {
       aiMsg.image = imageUrl
+      if (usedModel && usedModel.id !== imageModelId.value) {
+        imageModelId.value = usedModel.id
+        saveConfig()
+      }
     } else if (lastError?.name === 'AbortError') {
       aiMsg.content = '（已停止生成）'
+    } else if (lastError) {
+      aiMsg.content = `生图失败：${lastError?.message || '模型调用失败'}`
     } else {
-      aiMsg.content = `生图失败：${lastError?.message || '无可用模型'}`
+      aiMsg.content = '（未生成图片）'
     }
   }
 
@@ -416,6 +458,8 @@ export function useAiChat() {
 
   onMounted(() => {
     loadConfig()
+    applyModelDefaults()
+    saveConfig()
     let list = []
     let activeId = null
     try {
@@ -427,13 +471,17 @@ export function useAiChat() {
       }
     } catch (e) {}
 
-    sessions.value = list
+    sessions.value = list.map((s) => ({ ...s, type: s.type === 'image' ? 'image' : 'chat' }))
     activeSessionId.value = activeId
     cleanupExpired()
 
     if (!sessions.value.length) {
-      const session = createSession()
-      activeSessionId.value = session.id
+      if (config.models.length) {
+        activeSessionId.value = null
+      } else {
+        const session = createSession()
+        activeSessionId.value = session.id
+      }
     } else if (!sessions.value.some((s) => s.id === activeSessionId.value)) {
       activeSessionId.value = sessions.value[0].id
     }
@@ -456,6 +504,10 @@ export function useAiChat() {
     messagesRef,
     config,
     mode,
+    chatModelId,
+    imageModelId,
+    chatModels,
+    imageModels,
     isLoadingModels,
     activeSession,
     newSession,
@@ -465,7 +517,7 @@ export function useAiChat() {
     deleteMessage,
     toggleConfig,
     confirmConfig,
-    setMode,
+    saveModelConfig,
     goBack,
     send,
     stop,

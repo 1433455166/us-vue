@@ -1,10 +1,7 @@
 <template>
   <div class="input-area">
     <div class="input-tools">
-      <div class="mode-tabs">
-        <button class="mode-btn" :class="{ active: mode === 'chat' }" @click="$emit('setMode', 'chat')">对话</button>
-        <button class="mode-btn" :class="{ active: mode === 'image' }" @click="$emit('setMode', 'image')">生图</button>
-      </div>
+      <span class="mode-tag" :class="mode">{{ mode === 'image' ? '🎨 生图' : '💬 对话' }}</span>
     </div>
     <div class="input-row">
       <textarea
@@ -38,7 +35,7 @@ defineProps({
   mode: { type: String, default: 'chat' },
   loading: { type: Boolean, default: false }
 })
-const emit = defineEmits(['send', 'stop', 'setMode'])
+const emit = defineEmits(['send', 'stop'])
 
 const text = defineModel({ type: String, default: '' })
 const inputRef = ref(null)
@@ -83,29 +80,18 @@ watch(text, (v) => {
   gap: 8px;
 }
 
-.mode-tabs {
-  display: flex;
-  gap: 4px;
-  background: #f0f0f5;
-  border-radius: 16px;
-  padding: 3px;
-}
-
-.mode-btn {
-  padding: 5px 12px;
-  border: none;
-  border-radius: 13px;
-  background: transparent;
-  color: #666;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.mode-btn.active {
-  background: #fff;
-  color: #6a11cb;
+.mode-tag {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  background: #f0f0f5;
+  color: #666;
+}
+
+.mode-tag.image {
+  background: #fce7f3;
+  color: #db2777;
 }
 
 .input-row {

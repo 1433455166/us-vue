@@ -47,53 +47,120 @@ export async function fetchModels({ baseUrl, apiKey }) {
   return (data.data || []).map((m) => ({ id: m.id, name: m.name || m.id }))
 }
 
-export async function streamChat({ baseUrl, apiKey, model, messages, signal, onDelta, proxyTarget }) {
-  const response = await fetch(`${baseUrl}v1/chat/completions`, {
-    method: 'POST',
-    headers: buildHeaders(apiKey, proxyTarget),
-    body: JSON.stringify({ model, messages, stream: true }),
-    signal
-  })
+export function streamChat({ baseUrl, apiKey, model, messages, signal, onDelta, proxyTarget }) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${baseUrl}v1/chat/completions`, true)
+    const headers = buildHeaders(apiKey, proxyTarget)
+    Object.keys(headers).forEach((key) => xhr.setRequestHeader(key, headers[key]))
+    xhr.setRequestHeader('Accept', 'text/event-stream')
 
-  if (!response.ok) {
-    const detail = await readErrorDetail(response)
-    throw new Error(detail ? `HTTP ${response.status}: ${detail}` : `HTTP ${response.status}`)
-  }
+    let full = ''
+    let buffer = ''
+    let lastIndex = 0
+    let settled = false
 
-  const reader = response.body?.getReader()
-  if (!reader) throw new Error('当前环境不支持流式响应')
+    const fail = (err) => {
+      if (settled) return
+      settled = true
+      xhr.abort()
+      reject(err)
+    }
 
-  const decoder = new TextDecoder('utf-8')
-  let buffer = ''
-  let full = ''
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n')
-    buffer = lines.pop() ?? ''
-    for (const line of lines) {
-      if (!line.startsWith('data: ')) continue
-      const dataStr = line.slice(6)
-      if (dataStr === '[DONE]') break
+    const processLine = (rawLine) => {
+      const line = rawLine.replace(/\r$/, '')
+      const match = line.match(/^data:\s*(.*)$/)
+      let dataStr = match ? match[1].trim() : ''
+      if (!dataStr && line.trim().startsWith('{')) dataStr = line.trim()
+      if (!dataStr || dataStr === '[DONE]') return
+      let data
       try {
-        const data = JSON.parse(dataStr)
-        if (data.error) throw new Error(data.error.message || 'API 请求失败')
-        const delta = data.choices?.[0]?.delta?.content
-        if (delta !== undefined) {
-          full += delta
-          onDelta?.(full)
-        }
+        data = JSON.parse(dataStr)
       } catch (e) {
-        if (e.name === 'AbortError') throw e
-        if (e instanceof SyntaxError) continue
-        throw e
+        return
+      }
+      if (data.error) throw new Error(data.error.message || 'API 请求失败')
+      const delta = data.choices?.[0]?.delta?.content
+      if (typeof delta === 'string' && delta) {
+        full += delta
+        onDelta?.(full)
       }
     }
-  }
 
-  return full
+    const feed = (chunk) => {
+      if (!chunk) return
+      buffer += chunk
+      let idx
+      while ((idx = buffer.indexOf('\n')) >= 0) {
+        const rawLine = buffer.slice(0, idx)
+        buffer = buffer.slice(idx + 1)
+        try {
+          processLine(rawLine)
+        } catch (e) {
+          fail(e)
+          return
+        }
+      }
+    }
+
+    xhr.onprogress = () => {
+      if (settled) return
+      const text = xhr.responseText || ''
+      const chunk = text.slice(lastIndex)
+      lastIndex = text.length
+      feed(chunk)
+    }
+
+    xhr.onload = () => {
+      if (settled) return
+      if (xhr.status < 200 || xhr.status >= 300) {
+        settled = true
+        let detail = ''
+        try {
+          const data = JSON.parse(xhr.responseText || '')
+          detail = data?.error?.message || data?.message || data?.error || ''
+        } catch (e) {}
+        reject(new Error(detail || `HTTP ${xhr.status}`))
+        return
+      }
+      const text = xhr.responseText || ''
+      const chunk = text.slice(lastIndex)
+      lastIndex = text.length
+      feed(chunk)
+      if (settled) return
+      if (buffer.trim()) {
+        try {
+          processLine(buffer)
+        } catch (e) {
+          fail(e)
+          return
+        }
+      }
+      buffer = ''
+      settled = true
+      resolve(full)
+    }
+
+    xhr.onerror = () => fail(new Error('网络请求失败'))
+
+    xhr.onabort = () => {
+      if (settled) return
+      settled = true
+      const err = new Error('已停止')
+      err.name = 'AbortError'
+      reject(err)
+    }
+
+    if (signal) {
+      if (signal.aborted) {
+        xhr.abort()
+        return
+      }
+      signal.addEventListener('abort', () => xhr.abort(), { once: true })
+    }
+
+    xhr.send(JSON.stringify({ model, messages, stream: true }))
+  })
 }
 
 export async function generateImage({ baseUrl, apiKey, model, prompt, signal, proxyTarget }) {

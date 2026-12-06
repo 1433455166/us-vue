@@ -27,7 +27,10 @@
             @blur="commitRename(s.id)"
           />
           <template v-else>
-            <span class="item-title">{{ s.title }}</span>
+            <span class="item-title">
+              <span class="item-type" :class="s.type">{{ s.type === 'image' ? '生图' : '对话' }}</span>
+              {{ s.title }}
+            </span>
             <span class="item-expire" :class="{ expired: isExpired(s) }">{{ formatRemaining(s) }}</span>
           </template>
         </div>
@@ -207,6 +210,28 @@ onBeforeUnmount(() => clearInterval(timer))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.item-type {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #e0e7ff;
+  color: #4f46e5;
+  vertical-align: 1px;
+}
+
+.item-type.image {
+  background: #fce7f3;
+  color: #db2777;
+}
+
+.session-item.active .item-type {
+  background: rgba(255, 255, 255, 0.3);
+  color: #fff;
 }
 
 .item-expire {

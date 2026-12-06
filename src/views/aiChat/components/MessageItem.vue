@@ -15,10 +15,15 @@
           alt="生成的图片"
           @click="$emit('preview', message.image)"
         />
-        <span v-else-if="message.content" class="msg-text">{{ message.content }}</span>
-        <span v-else-if="loading && message.role === 'assistant'" class="msg-text">
-          {{ mode === 'image' ? '正在生成图片…' : '正在思考…' }}
-        </span>
+        <div v-else-if="message.content" class="msg-text markdown" v-html="contentHtml"></div>
+        <div v-else-if="loading && message.role === 'assistant' && mode === 'image'" class="gen-skeleton">
+          <div class="gen-skeleton-img"></div>
+          <div class="gen-progress">
+            <div class="gen-progress-bar" :style="{ width: genProgress + '%' }"></div>
+          </div>
+          <div class="gen-progress-text">正在生成图片 {{ genProgress }}%</div>
+        </div>
+        <span v-else-if="loading && message.role === 'assistant'" class="msg-text">正在思考…</span>
       </div>
 
       <div class="msg-meta">
@@ -57,7 +62,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 
 const props = defineProps({
   message: { type: Object, required: true },
@@ -68,6 +73,140 @@ const emit = defineEmits(['copy', 'preview', 'download', 'delete'])
 
 const menu = ref({ show: false, x: 0, y: 0 })
 let pressTimer = null
+
+const genProgress = ref(0)
+let progressTimer = null
+
+function startGenProgress() {
+  stopGenProgress()
+  genProgress.value = 0
+  progressTimer = setInterval(() => {
+    if (genProgress.value < 90) {
+      const step = Math.max(1, Math.round((90 - genProgress.value) / 8))
+      genProgress.value = Math.min(90, genProgress.value + step)
+    }
+  }, 600)
+}
+
+function stopGenProgress() {
+  if (progressTimer) {
+    clearInterval(progressTimer)
+    progressTimer = null
+  }
+}
+
+watch(
+  () => props.loading && props.message.role === 'assistant' && props.mode === 'image' && !props.message.image,
+  (active) => {
+    if (active) startGenProgress()
+    else stopGenProgress()
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => stopGenProgress())
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function inlineMarkdown(text) {
+  return text
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    // 流式输出末尾常是未闭合标记，这里兜底渲染并去掉孤立符号，避免闪出 ** * ` ~~
+    .replace(/\*\*([^*\n]+)$/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)$/g, '$1<em>$2</em>')
+    .replace(/~~([^~\n]+)$/g, '<del>$1</del>')
+    .replace(/`([^`\n]+)$/g, '<code>$1</code>')
+    .replace(/\*\*$/g, '')
+    .replace(/(^|[^*])\*$/g, '$1')
+    .replace(/~~$/g, '')
+    .replace(/`$/g, '')
+}
+
+function renderMarkdown(src) {
+  if (!src) return ''
+  let text = escapeHtml(src)
+  const codeBlocks = []
+  text = text.replace(/```([\s\S]*?)```/g, (m, code) => {
+    codeBlocks.push('<pre><code>' + code.replace(/^\n/, '') + '</code></pre>')
+    return '\u0000' + (codeBlocks.length - 1) + '\u0000'
+  })
+
+  const lines = text.split('\n')
+  const out = []
+  let listType = null
+  const closeList = () => {
+    if (listType) {
+      out.push('</' + listType + '>')
+      listType = null
+    }
+  }
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (!trimmed) {
+      closeList()
+      continue
+    }
+    if (/^\u0000\d+\u0000$/.test(trimmed)) {
+      closeList()
+      out.push(trimmed)
+      continue
+    }
+    let m = trimmed.match(/^(#{1,6})\s+(.*)$/)
+    if (m) {
+      closeList()
+      const level = m[1].length
+      out.push('<h' + level + '>' + inlineMarkdown(m[2]) + '</h' + level + '>')
+      continue
+    }
+    if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
+      closeList()
+      out.push('<hr/>')
+      continue
+    }
+    if (/^&gt;\s?/.test(trimmed)) {
+      closeList()
+      out.push('<blockquote>' + inlineMarkdown(trimmed.replace(/^&gt;\s?/, '')) + '</blockquote>')
+      continue
+    }
+    m = trimmed.match(/^[-*+]\s+(.*)$/)
+    if (m) {
+      if (listType !== 'ul') {
+        closeList()
+        out.push('<ul>')
+        listType = 'ul'
+      }
+      out.push('<li>' + inlineMarkdown(m[1]) + '</li>')
+      continue
+    }
+    m = trimmed.match(/^\d+[.)]\s+(.*)$/)
+    if (m) {
+      if (listType !== 'ol') {
+        closeList()
+        out.push('<ol>')
+        listType = 'ol'
+      }
+      out.push('<li>' + inlineMarkdown(m[1]) + '</li>')
+      continue
+    }
+    closeList()
+    out.push('<p>' + inlineMarkdown(trimmed) + '</p>')
+  }
+  closeList()
+
+  return out.join('').replace(/\u0000(\d+)\u0000/g, (m, i) => codeBlocks[Number(i)])
+}
+
+const contentHtml = computed(() => {
+  if (props.message.role === 'assistant') return renderMarkdown(props.message.content)
+  return escapeHtml(props.message.content)
+})
 
 function startPress(e) {
   if (!props.message.content) return
@@ -188,6 +327,141 @@ function formatTime(ts) {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+.markdown {
+  text-align: left;
+  display: block;
+}
+
+.markdown :deep(p) {
+  margin: 0 0 8px;
+}
+
+.markdown :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.markdown :deep(h1),
+.markdown :deep(h2),
+.markdown :deep(h3),
+.markdown :deep(h4),
+.markdown :deep(h5),
+.markdown :deep(h6) {
+  margin: 12px 0 6px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.markdown :deep(h1) { font-size: 18px; }
+.markdown :deep(h2) { font-size: 17px; }
+.markdown :deep(h3) { font-size: 16px; }
+.markdown :deep(h4) { font-size: 15px; }
+.markdown :deep(h5),
+.markdown :deep(h6) { font-size: 14px; }
+
+.markdown :deep(ul),
+.markdown :deep(ol) {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.markdown :deep(li) {
+  margin: 2px 0;
+}
+
+.markdown :deep(strong) {
+  font-weight: 700;
+}
+
+.markdown :deep(em) {
+  font-style: italic;
+}
+
+.markdown :deep(code) {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f0f0f0;
+  font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  color: #d14;
+}
+
+.markdown :deep(pre) {
+  margin: 8px 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f6f8fa;
+  overflow-x: auto;
+}
+
+.markdown :deep(pre code) {
+  padding: 0;
+  background: transparent;
+  color: #333;
+}
+
+.markdown :deep(a) {
+  color: #667eea;
+  text-decoration: none;
+}
+
+.markdown :deep(a:hover) {
+  text-decoration: underline;
+}
+
+.markdown :deep(blockquote) {
+  margin: 8px 0;
+  padding: 4px 12px;
+  border-left: 3px solid #ddd;
+  color: #666;
+}
+
+.markdown :deep(hr) {
+  margin: 10px 0;
+  border: none;
+  border-top: 1px solid #eee;
+}
+
+.gen-skeleton {
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gen-skeleton-img {
+  width: 100%;
+  height: 140px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e6e6e6 37%, #f0f0f0 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+.gen-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: #eee;
+  overflow: hidden;
+}
+
+.gen-progress-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+  transition: width 0.5s ease;
+}
+
+.gen-progress-text {
+  font-size: 12px;
+  color: #999;
+  text-align: center;
 }
 
 .msg-meta {
