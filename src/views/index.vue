@@ -80,6 +80,7 @@ const cards = ref([
 const morePages = [
   { title: '💗 Love', path: '/love' },
   { title: '💬 Chat', path: '/chat' },
+  { title: '🤖 AI 聊天', path: '/aiChat' },
   { title: '🎬 视频播放', path: '/video' }
 ]
 

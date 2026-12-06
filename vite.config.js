@@ -10,6 +10,76 @@ import crypto from 'node:crypto';
 // 此处仅作兜底默认值；修改后端地址只需改对应 .env 文件
 const FALLBACK_LOCAL = '192.168.31.39:731';
 
+// AI 聊天代理：HTTPS 页面无法直连 http:// 的 AI 接口（浏览器混合内容拦截），
+// 前端把请求发到同源 /aiApi，并带上 X-AI-Target 头指定真实目标，由这里转发，
+// 从而支持用户在页面里自由填写任意 http/https 的 API 地址
+function aiProxyPlugin() {
+    return {
+        name: 'ai-proxy',
+        configureServer(server) {
+            server.middlewares.use('/aiApi', (req, res) => {
+                const rawTarget = req.headers['x-ai-target'];
+                if (!rawTarget) {
+                    res.statusCode = 400;
+                    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    res.end(JSON.stringify({ error: '缺少 X-AI-Target 请求头' }));
+                    return;
+                }
+
+                let target;
+                try {
+                    target = new URL(String(rawTarget));
+                } catch {
+                    res.statusCode = 400;
+                    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    res.end(JSON.stringify({ error: '无效的 AI 目标地址' }));
+                    return;
+                }
+
+                if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+                    res.statusCode = 400;
+                    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    res.end(JSON.stringify({ error: 'AI 目标仅支持 http/https' }));
+                    return;
+                }
+
+                let path = (req.url || '').replace(/^\/aiApi/, '') || '/';
+                if (!path.startsWith('/')) path = '/' + path;
+                const upstream = target.origin + path;
+                const client = target.protocol === 'https:' ? https : http;
+
+                const headers = { ...req.headers };
+                delete headers['x-ai-target'];
+                headers.host = target.host;
+                // 过滤 HTTP/2 伪头（:method/:authority 等）与逐跳头，避免作为普通请求头转发时报错
+                for (const key of Object.keys(headers)) {
+                    if (key.startsWith(':') || ['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade'].includes(key)) {
+                        delete headers[key];
+                    }
+                }
+
+                const proxyReq = client.request(upstream, { method: req.method, headers }, (proxyRes) => {
+                    const responseHeaders = { ...proxyRes.headers };
+                    // 逐跳头交给 Node 自行处理，避免与 pipe 冲突
+                    delete responseHeaders['transfer-encoding'];
+                    delete responseHeaders['content-length'];
+                    delete responseHeaders['connection'];
+                    delete responseHeaders['keep-alive'];
+                    res.writeHead(proxyRes.statusCode || 200, responseHeaders);
+                    proxyRes.pipe(res);
+                });
+
+                proxyReq.on('error', (err) => {
+                    res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+                    res.end(JSON.stringify({ error: err.message || 'AI 代理请求失败' }));
+                });
+
+                req.pipe(proxyReq);
+            });
+        }
+    };
+}
+
 // 视频代理：浏览器播放 m3u8/直播源/解析接口时，绕过跨域与混合内容限制。
 // 前端用 /vproxy?u=<encodeURIComponent(目标地址)> 访问，由 Node 转发；
 // 若目标是 m3u8 清单，则把分片/密钥/子流地址重写回 /vproxy，保证整条链路同源
@@ -659,7 +729,7 @@ export default defineConfig(({ command, mode }) => {
             };
         }
     },
-    plugins: [vue(), basicSsl(), videoProxyPlugin(), quarkProxyPlugin(), yt4kProxyPlugin()], // 自签证书：本地 HTTPS 测试（麦克风/WebRTC 等需要安全上下文）
+    plugins: [vue(), basicSsl(), aiProxyPlugin(), videoProxyPlugin(), quarkProxyPlugin(), yt4kProxyPlugin()], // 自签证书：本地 HTTPS 测试（麦克风/WebRTC 等需要安全上下文）
     server: {
         proxy: {
             '/lzApi': {

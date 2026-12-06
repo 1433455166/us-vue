@@ -25,6 +25,11 @@ const routes = [
         component: () => import("../views/Chat.vue"),
     },
     {
+        path: '/aiChat',
+        name: 'AiChat',
+        component: () => import("../views/aiChat/index.vue"),
+    },
+    {
         path: '/video',
         name: 'video',
         component: () => import("../views/video/index.vue"),
@@ -100,7 +105,7 @@ const router = createRouter({
 // 已进入的页面（含 /pc）刷新时保持当前路由，不再强制跳转
 router.beforeEach((to) => {
   const mobile = isMobileDevice();
-  if (!mobile && to.path !== "/pc" && to.path !== "/video") {
+  if (!mobile && to.path !== "/pc" && to.path !== "/video" && to.path !== "/aiChat") {
     return "/pc";
   }
 });
