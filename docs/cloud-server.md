@@ -74,6 +74,23 @@ nginx -t && nginx -s reload
 - `proxy_pass` 末尾的 `/` 必须保留：开发环境 Vite 代理会 `rewrite` 去掉 `/lzApi` 前缀，
   线上 nginx 依靠结尾斜杠实现同样的前缀剥离，否则后端收到 `/lzApi/...` 会返回 404
 
+## 中间件独立服务（vite dev server 中间件的生产实现）
+
+`vite.config.js` 中 5 个中间件（`aiProxyPlugin` / `videoProxyPlugin` / `localVideoPlugin` / `quarkProxyPlugin` / `yt4kProxyPlugin`）仅在 dev server 生效，生产环境由独立 Node 服务承载，代码在 `server/index.js`，监听 `127.0.0.1:9528`，对应 nginx 中 `/aiApi` `/vproxy` `/local-video` `/quark` `/yt4k` 5 个反代路径。
+
+启动方式（建议常驻）：
+
+```bash
+# 项目目录下（需 Node 18+，内置 fetch）
+npm run server
+
+# 或用 pm2 常驻
+pm2 start server/index.js --name us-middleware
+```
+
+- 无第三方依赖，仅用 Node 内置模块
+- 端口可用环境变量 `MIDDLEWARE_PORT` 覆盖（需与 nginx 反代端口保持一致）
+
 ## 相关代码位置
 
 | 文件 | 作用 |
@@ -82,3 +99,4 @@ nginx -t && nginx -s reload
 | `src/utils/request.js` | 接口请求，`API_BASE_URL` 为空串走同源代理 |
 | `src/common/enum.ts` | 后端 `ADDRESS`（仅开发环境 Vite 代理使用） |
 | `vite.config.js` | `publicDir: false`、开发代理 `/lzApi` |
+| `server/index.js` | 5 个中间件的独立 Node 服务（生产环境反代后端，监听 9528） |
