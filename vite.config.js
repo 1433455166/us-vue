@@ -200,6 +200,123 @@ function videoProxyPlugin() {
     };
 }
 
+// 本地视频同源播放：夸克等部分 iOS 浏览器无法用 blob: URL 播放本地导入的视频（换解码器也无效，卡在数据加载层），
+// 且这类浏览器可能禁用 Service Worker。这里让前端把视频 Blob POST 上传到 dev server，
+// dev server 缓存后以同源 http 地址 /local-video?id=xxx 返回给 <video> 播放（支持 Range 拖动）。
+// 注意：仅 dev server（npm run dev）生效，生产环境由远程服务器托管静态资源，不经过此中间件。
+function localVideoPlugin() {
+    const store = new Map(); // id -> { buf: Buffer, type: string }
+
+    function sendJson(res, status, data) {
+        res.statusCode = status;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(data));
+    }
+
+    // 视频播放需要支持 Range：iOS 播放器先发 bytes=0-1 探测，拖动进度条时发 bytes=start-
+    function sendRange(res, item, rangeHeader) {
+        const buf = item.buf;
+        const size = buf.length;
+        res.setHeader('Content-Type', item.type || 'video/mp4');
+        res.setHeader('Accept-Ranges', 'bytes');
+        if (rangeHeader) {
+            const m = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+            if (m) {
+                let start;
+                let end;
+                if (!m[1] && m[2]) {
+                    // 后缀范围：bytes=-N 表示最后 N 字节
+                    const suffixLen = parseInt(m[2], 10);
+                    start = Math.max(0, size - suffixLen);
+                    end = size - 1;
+                } else {
+                    start = m[1] ? parseInt(m[1], 10) : 0;
+                    end = m[2] ? parseInt(m[2], 10) : size - 1;
+                }
+                if (start > end || start >= size) {
+                    res.statusCode = 416;
+                    res.setHeader('Content-Range', `bytes */${size}`);
+                    res.end();
+                    return;
+                }
+                end = Math.min(end, size - 1);
+                res.statusCode = 206;
+                res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+                res.setHeader('Content-Length', String(end - start + 1));
+                res.end(buf.subarray(start, end + 1));
+                return;
+            }
+        }
+        res.statusCode = 200;
+        res.setHeader('Content-Length', String(size));
+        res.end(buf);
+    }
+
+    return {
+        name: 'local-video',
+        configureServer(server) {
+            server.middlewares.use('/local-video', (req, res) => {
+                const parsed = new URL(req.url || '/', 'http://localhost');
+                const id = parsed.searchParams.get('id');
+
+                if (req.method === 'POST') {
+                    // 幂等上传：已存在则直接返回，避免重复占用带宽
+                    if (id && store.has(id)) {
+                        sendJson(res, 200, { id, cached: true });
+                        return;
+                    }
+                    const chunks = [];
+                    req.on('data', (c) => chunks.push(c));
+                    req.on('end', () => {
+                        const buf = Buffer.concat(chunks);
+                        if (!id || !buf.length) {
+                            sendJson(res, 400, { error: 'bad request' });
+                            return;
+                        }
+                        const type = req.headers['content-type'] || 'video/mp4';
+                        store.set(id, { buf, type });
+                        sendJson(res, 200, { id, size: buf.length });
+                    });
+                    return;
+                }
+
+                if (req.method === 'DELETE') {
+                    store.delete(id);
+                    sendJson(res, 200, { ok: true });
+                    return;
+                }
+
+                if (req.method === 'HEAD') {
+                    const item = store.get(id);
+                    if (!item) {
+                        res.statusCode = 404;
+                        res.end();
+                        return;
+                    }
+                    res.setHeader('Content-Type', item.type || 'video/mp4');
+                    res.setHeader('Accept-Ranges', 'bytes');
+                    res.setHeader('Content-Length', String(item.buf.length));
+                    res.statusCode = 200;
+                    res.end();
+                    return;
+                }
+
+                if (req.method === 'GET') {
+                    const item = store.get(id);
+                    if (!item) {
+                        sendJson(res, 404, { error: 'not found' });
+                        return;
+                    }
+                    sendRange(res, item, req.headers.range);
+                    return;
+                }
+
+                sendJson(res, 405, { error: 'method not allowed' });
+            });
+        }
+    };
+}
+
 // 夸克网盘分享解析：前端把「分享链接 / 提取码」发给 /quark，由 Node 侧换取 share_token、
 // 列出目录、取下载直链，规避跨域与登录态问题（分享接口无需账号登录，仅需提取码）。
 // action=list 返回目录 JSON；action=download 返回 { url } 直链，前端再用 /vproxy 转发播放
@@ -729,7 +846,7 @@ export default defineConfig(({ command, mode }) => {
             };
         }
     },
-    plugins: [vue(), basicSsl(), aiProxyPlugin(), videoProxyPlugin(), quarkProxyPlugin(), yt4kProxyPlugin()], // 自签证书：本地 HTTPS 测试（麦克风/WebRTC 等需要安全上下文）
+    plugins: [vue(), basicSsl(), aiProxyPlugin(), videoProxyPlugin(), localVideoPlugin(), quarkProxyPlugin(), yt4kProxyPlugin()], // 自签证书：本地 HTTPS 测试（麦克风/WebRTC 等需要安全上下文）
     server: {
         proxy: {
             '/lzApi': {

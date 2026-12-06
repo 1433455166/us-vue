@@ -271,7 +271,7 @@ function formatTime(ts) {
 }
 
 .msg-wrap {
-  max-width: 76%;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -547,6 +547,10 @@ function formatTime(ts) {
 }
 
 @media (min-width: 768px) {
+  .msg-wrap {
+    max-width: 76%;
+  }
+
   .msg-copy-btn {
     display: inline-flex;
   }

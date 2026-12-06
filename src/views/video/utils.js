@@ -109,6 +109,29 @@ export function formatTime(sec) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
 }
 
+// 按扩展名推断视频 MIME：部分 iOS 浏览器（如夸克）拿到的 File.type 为空，导致 blob 视频无法识别播放
+const VIDEO_MIME_MAP = {
+  mp4: 'video/mp4',
+  m4v: 'video/x-m4v',
+  mov: 'video/quicktime',
+  mkv: 'video/x-matroska',
+  webm: 'video/webm',
+  avi: 'video/x-msvideo',
+  flv: 'video/x-flv',
+  wmv: 'video/x-ms-wmv',
+  ts: 'video/mp2t',
+  mts: 'video/mp2t',
+  m2ts: 'video/mp2t',
+  '3gp': 'video/3gpp',
+  '3g2': 'video/3gpp2',
+  mpg: 'video/mpeg',
+  mpeg: 'video/mpeg'
+}
+export function guessVideoMime(name) {
+  const ext = String(name || '').split('.').pop().toLowerCase()
+  return VIDEO_MIME_MAP[ext] || ''
+}
+
 // 探测本地视频时长与缩略图（结果写回传入的 video 对象；onDone 在探测结束/失败/超时后回调一次）
 export function probeVideo(url, video, onDone) {
   const probe = document.createElement('video')
@@ -164,4 +187,37 @@ export function probeVideo(url, video, onDone) {
   })
   probe.addEventListener('error', release)
   probe.src = url
+}
+
+// 检测本地视频是否为 HEVC/H.265 编码：读取文件头尾各 512KB，搜索 hev1/hvc1 标记。
+// 夸克等 iOS 浏览器自带播放器对 HEVC 解码支持差，会出现「换解码器」后仍失败，而 Safari 用系统硬解可正常播放。
+export function detectVideoCodec(blob) {
+  return new Promise((resolve) => {
+    const result = { hevc: false, h264: false }
+    if (!blob || !blob.size) return resolve(result)
+    const size = blob.size
+    const PART = 512 * 1024
+    const parts = [blob.slice(0, Math.min(PART, size))]
+    if (size > PART * 2) parts.push(blob.slice(size - PART, size))
+    else if (size > PART) parts.push(blob.slice(PART, size))
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const bytes = new Uint8Array(reader.result)
+        let s = ''
+        const CHUNK = 8192
+        for (let i = 0; i < bytes.length; i += CHUNK) {
+          s += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK))
+        }
+        result.hevc = /hev1|hvc1/.test(s)
+        result.h264 = /avc1|avc3/.test(s)
+      } catch (e) {
+        // ignore
+      }
+      resolve(result)
+    }
+    reader.onerror = () => resolve(result)
+    reader.readAsArrayBuffer(new Blob(parts))
+  })
 }

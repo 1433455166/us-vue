@@ -9,15 +9,24 @@
       @click="togglePlay"
       @play="onVideoPlay"
       @pause="onVideoPause"
+      @playing="isLoading = false"
+      @waiting="isLoading = true"
       @timeupdate="onTimeUpdate"
       @loadedmetadata="onLoadedMeta"
       @durationchange="onDurationChange"
       @error="onVideoError"
+      @webkitbeginfullscreen="isFullscreen = true"
+      @webkitendfullscreen="isFullscreen = false"
     />
     <div v-else class="empty-player" @click="$emit('empty-click')">
       <div class="empty-icon">🎬</div>
       <p class="empty-title">还没有视频</p>
       <p class="empty-desc">{{ emptyDesc }}</p>
+    </div>
+
+    <div v-if="isLoading" class="video-loading">
+      <div class="loading-spinner"></div>
+      <span class="loading-text">加载中…</span>
     </div>
 
     <div v-if="source.url" class="control-bar" @click.stop>
@@ -72,6 +81,7 @@ const isMuted = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
 const isFullscreen = ref(false)
+const isLoading = ref(false)
 
 function destroyHls() {
   if (hls) {
@@ -122,6 +132,7 @@ function play(nextSource) {
   duration.value = 0
   isPlaying.value = false
   isMuted.value = false
+  isLoading.value = true
   nextTick(setupPlayer)
 }
 
@@ -130,15 +141,24 @@ function reset() {
   destroyHls()
   const v = videoRef.value
   if (v) {
-    v.pause()
-    v.removeAttribute('src')
-    try { v.load() } catch (e) { /* ignore */ }
+    try {
+      // 先静音再暂停，确保声音立即停止；不置空 src / 调 load()，避免触发空源 error
+      v.muted = true
+      v.pause()
+      v.removeAttribute('src')
+    } catch (e) { /* ignore */ }
   }
   source.value = { url: '', name: '', kind: '', live: false }
   currentTime.value = 0
   duration.value = 0
   isPlaying.value = false
   isMuted.value = false
+  isLoading.value = false
+}
+
+// 供父组件在长耗时操作（如夸克 iOS 上传本地视频）前手动展示/关闭 loading
+function setLoading(v) {
+  isLoading.value = !!v
 }
 
 function togglePlay() {
@@ -157,7 +177,23 @@ function toggleMute() {
 
 function toggleFullscreen() {
   const el = playerAreaRef.value
+  const v = videoRef.value
   if (!el) return
+
+  // iPhone/iPad 的 Safari 与多数 iOS WebView 不支持对普通 div 调用 Fullscreen API，
+  // 需改用 video 元素的 webkitEnterFullscreen 进入系统原生全屏
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+  if (isIOS && v) {
+    if (v.webkitDisplayingFullscreen) {
+      v.webkitExitFullscreen?.()
+    } else if (typeof v.webkitEnterFullscreen === 'function') {
+      v.webkitEnterFullscreen()
+    } else if (v.requestFullscreen) {
+      v.requestFullscreen()
+    }
+    return
+  }
+
   if (document.fullscreenElement) document.exitFullscreen?.()
   else el.requestFullscreen?.()
 }
@@ -196,10 +232,18 @@ function onDurationChange() {
   if (v && isFinite(v.duration)) duration.value = v.duration
 }
 function onVideoError() {
+  isLoading.value = false
+  // reset 清空 src 后 media 元素可能派发空源 error，此时 source.url 已为空，忽略以免误弹提示
+  if (!source.value.url) return
+  const isQuarkIOS = /quark/i.test(navigator.userAgent) && /iphone|ipad|ipod/i.test(navigator.userAgent)
+  if (isQuarkIOS && source.value.kind === 'blob') {
+    message.error('夸克浏览器无法播放本地视频（多为 HEVC 编码限制），建议使用 Safari 打开本页面播放')
+    return
+  }
   message.error('视频加载失败，请检查地址是否有效')
 }
 
-defineExpose({ play, reset })
+defineExpose({ play, reset, setLoading })
 
 onBeforeUnmount(() => {
   destroyHls()
@@ -256,6 +300,36 @@ onBeforeUnmount(() => {
 .empty-desc {
   font-size: 13px;
   margin: 0;
+}
+
+.video-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 3;
+}
+
+.loading-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: player-spin 0.8s linear infinite;
+}
+
+.loading-text {
+  font-size: 13px;
+  color: #fff;
+}
+
+@keyframes player-spin {
+  to { transform: rotate(360deg); }
 }
 
 .control-bar {

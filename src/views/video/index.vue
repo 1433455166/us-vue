@@ -246,7 +246,7 @@ import PasswordGuard from '../../components/PasswordGuard.vue'
 import VideoPlayer from './components/VideoPlayer.vue'
 import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
 import { LIVE_SOURCE_URL, parseApis, tabs } from './constants'
-import { proxyUrl, resolveUrl, parseM3u, formatSize, formatDuration, probeVideo } from './utils'
+import { proxyUrl, resolveUrl, parseM3u, formatSize, formatDuration, probeVideo, guessVideoMime, detectVideoCodec } from './utils'
 
 const router = useRouter()
 
@@ -279,6 +279,16 @@ let idCounter = 0
 // 放宽为 */* 改走系统文件选择器（支持多选），再在 handleFiles 里过滤出视频。iOS/PC 保持 video/*。
 const isAndroid = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
 const acceptAttr = isAndroid ? '*/*' : 'video/*'
+
+// 夸克 iOS 无法用 blob: URL 播放本地视频，且这类浏览器可能禁用 Service Worker，
+// 这里把视频 Blob 上传到 dev server，以同源 http 地址播放（见 vite.config.js localVideoPlugin）
+const isQuarkIOS = typeof navigator !== 'undefined'
+  && /quark/i.test(navigator.userAgent)
+  && /iphone|ipad|ipod/i.test(navigator.userAgent)
+
+// videoId -> Blob（非响应式，避免大 Blob 被 Vue 代理）；videoId -> 已上传的远程 id
+const localBlobs = new Map()
+const localRemoteIds = new Map()
 
 // 本地视频列表存入 IndexedDB：把视频文件(Blob) + 元信息落盘，刷新后能直接重建播放地址、点击即播
 const VIDEO_DB = 'us-video-db'
@@ -442,6 +452,7 @@ async function restoreVideos() {
 
   for (const r of records) {
     if (!r || !r.blob || !r.name) continue
+    localBlobs.set(r.id, r.blob)
     videos.value.push(reactive({
       id: r.id,
       name: r.name,
@@ -462,18 +473,23 @@ function handleFiles(e) {
   let totalSize = 0
   for (const file of files) {
     if (!isVideoFile(file)) continue
+    // 仅夸克 iOS 拿到的 File.type 可能为空，导致 blob 视频无法识别播放，按扩展名补全 MIME；
+    // 其他浏览器 / 安卓夸克保持原始 File 不变，不受影响
+    const mime = file.type || guessVideoMime(file.name)
+    const blob = isQuarkIOS && mime && mime !== file.type ? new Blob([file], { type: mime }) : file
     const video = reactive({
       id: `${Date.now()}_${idCounter++}`,
       name: file.name,
       size: file.size,
-      url: URL.createObjectURL(file),
+      url: URL.createObjectURL(blob),
       duration: 0,
       thumb: ''
     })
     videos.value.push(video)
+    localBlobs.set(video.id, blob)
     // 先立即把文件落盘，再在探测完成后更新时长/缩略图，保证中途刷新也不丢
-    saveVideo(video, file)
-    probeVideo(video.url, video, () => saveVideo(video, file))
+    saveVideo(video, blob)
+    probeVideo(video.url, video, () => saveVideo(video, blob))
     totalSize += file.size || 0
     added++
   }
@@ -494,23 +510,73 @@ function handleFiles(e) {
   }
 }
 
-function playLocal(index) {
+// 夸克 iOS：把本地视频 Blob 上传到 dev server，换取同源 http 播放地址
+async function uploadLocalVideo(video) {
+  const blob = localBlobs.get(video.id)
+  if (!blob) return ''
+  if (localRemoteIds.has(video.id)) return localRemoteIds.get(video.id)
+  try {
+    const res = await fetch(`/local-video?id=${encodeURIComponent(video.id)}`, { method: 'POST', body: blob })
+    if (!res.ok) return ''
+    const json = await res.json().catch(() => ({}))
+    if (!json.id) return ''
+    localRemoteIds.set(video.id, json.id)
+    return json.id
+  } catch (e) {
+    return ''
+  }
+}
+
+// 夸克 iOS 下用 dev server 同源 URL，其余浏览器用 blob URL
+function localVideoSrc(video) {
+  return isQuarkIOS ? `/local-video?id=${encodeURIComponent(video.id)}` : video.url
+}
+
+async function playLocal(index) {
   const v = videos.value[index]
   if (!v) return
   if (!v.url) {
     message.warning('该视频文件已失效，请删除后重新导入')
     return
   }
+  if (isQuarkIOS) {
+    // 上传/编码检测耗时较长（长视频更明显），先展示 loading，失败再关闭
+    playerRef.value?.setLoading(true)
+    const remoteId = await uploadLocalVideo(v)
+    if (!remoteId) {
+      playerRef.value?.setLoading(false)
+      message.error('当前夸克浏览器无法播放本地视频，建议使用 Safari 打开本页面')
+      return
+    }
+    // 首次播放前检测编码：HEVC 在夸克自带播放器里解码支持差，会出现「换解码器」后仍失败
+    if (v.hevc === undefined) {
+      const blob = localBlobs.get(v.id)
+      v.hevc = blob ? (await detectVideoCodec(blob)).hevc : false
+    }
+    if (v.hevc) {
+      message.warning('该视频为 HEVC/H.265 编码，夸克浏览器可能无法解码，建议使用 Safari 播放或转码为 H.264')
+    }
+  }
   currentIndex.value = index
   activeChannelUrl.value = ''
-  playerRef.value?.play({ url: v.url, name: v.name, kind: 'blob', live: false })
+  playerRef.value?.play({ url: localVideoSrc(v), name: v.name, kind: 'blob', live: false })
 }
 
 function removeVideo(index) {
   const v = videos.value[index]
   if (!v) return
+  // 删除的正是当前正在播放的视频：先重置播放器，停止播放并清空画面
+  if (index === currentIndex.value) {
+    playerRef.value?.reset()
+  }
   if (v.url) URL.revokeObjectURL(v.url)
   removeStoredVideo(v.id)
+  localBlobs.delete(v.id)
+  localRemoteIds.delete(v.id)
+  // 夸克 iOS 下同步删除 dev server 缓存，释放内存
+  if (isQuarkIOS) {
+    fetch(`/local-video?id=${encodeURIComponent(v.id)}`, { method: 'DELETE' }).catch(() => {})
+  }
   videos.value.splice(index, 1)
 
   if (!videos.value.length) {
