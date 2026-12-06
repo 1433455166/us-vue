@@ -79,7 +79,8 @@ const cards = ref([
 // 更多页面内的页面入口
 const morePages = [
   { title: '💗 Love', path: '/love' },
-  { title: '💬 Chat', path: '/chat' }
+  { title: '💬 Chat', path: '/chat' },
+  { title: '🎬 视频播放', path: '/video' }
 ]
 
 const showModal = ref(false);

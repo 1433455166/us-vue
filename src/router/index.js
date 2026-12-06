@@ -25,6 +25,11 @@ const routes = [
         component: () => import("../views/Chat.vue"),
     },
     {
+        path: '/video',
+        name: 'video',
+        component: () => import("../views/video/index.vue"),
+    },
+    {
         path: "/novel",
         component: () => import("../views/novel/novel.vue"),
     },
@@ -95,7 +100,7 @@ const router = createRouter({
 // 已进入的页面（含 /pc）刷新时保持当前路由，不再强制跳转
 router.beforeEach((to) => {
   const mobile = isMobileDevice();
-  if (!mobile && to.path !== "/pc") {
+  if (!mobile && to.path !== "/pc" && to.path !== "/video") {
     return "/pc";
   }
 });
