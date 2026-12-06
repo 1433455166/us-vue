@@ -8,6 +8,7 @@
 2. ai 聊天页面
 3. 列表优化-两列
 4. 本地视频播放
+5. 邮箱登录 /LZ-node/src/routes/loginVerification.js
 
 ## 响应式布局
 
