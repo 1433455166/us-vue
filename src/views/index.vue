@@ -68,9 +68,10 @@ import AppTopSpace from '../components/AppTopSpace.vue';
 
 // 卡片数据
 const cards = ref([
-  { title: '小说列表', content: '点击跳转小说列表页面', router: ROUTER_TYPE.bookList },
-  { title: '音乐列表', content: '点击跳转音乐列表页面', router: ROUTER_TYPE.musicList },
-  { title: '游戏列表', content: '点击进入游戏列表页面', router: ROUTER_TYPE.gameList },
+  { title: '小说阅读', content: '热门小说，点击畅快阅读', router: ROUTER_TYPE.bookList },
+  { title: '听歌曲', content: '精选好歌，点击随时聆听', router: ROUTER_TYPE.musicList },
+  { title: '视频播放器', content: '视频播放器，流畅播放', router: ROUTER_TYPE.video },
+  { title: '玩游戏', content: '休闲益智游戏，趣味挑战', router: ROUTER_TYPE.gameList },
   { title: '更多页面', content: '隐藏页面入口（仅管理员）', more: true },
   { title: '弹窗测试', content: '点击弹出一个测试弹窗, 已弃用' },
   { title: '卡片3', content: '卡片3 内容' },
@@ -79,8 +80,7 @@ const cards = ref([
 // 更多页面内的页面入口
 const morePages = [
   { title: '💗 Love', path: '/love' },
-  { title: '💬 Chat', path: '/chat' },
-  { title: '🎬 视频播放', path: '/video' }
+  { title: '💬 Chat', path: '/chat' }
 ]
 
 const showModal = ref(false);
@@ -221,7 +221,7 @@ const handleConfirm = () => {
 .header {
   text-align: center;
   padding: 1rem 1rem;
-  background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+  background: #0d47a1;
   color: white;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   display: flex;
@@ -286,6 +286,11 @@ const handleConfirm = () => {
   font-size: 2rem;
 }
 
+.header h2,
+.clock {
+  color: #ffd700;
+}
+
 .clock {
   margin-top: 0.5rem;
   font-size: 1rem;
@@ -300,10 +305,10 @@ const handleConfirm = () => {
 }
 
 .main-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-items: stretch;
+  gap: 1rem;
   padding: 1rem;
   margin: 0 auto;
   max-height: calc(var(--app-vh) - var(--header-height));
@@ -315,11 +320,25 @@ const handleConfirm = () => {
   max-width: 800px;
 }
 
-/* 桌面端布局 */
-@media (min-width: 1024px) {
-  .main-content {
-    flex-wrap: wrap;
-    max-width: 1111px;
-  }
+.main-content :deep(.card) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
+
+.main-content :deep(.card .card-title) {
+  color: #fff;
+}
+
+.main-content :deep(.card .card-content) {
+  color: #000;
+}
+
+.main-content :deep(.card:nth-child(1)) { background: linear-gradient(135deg, #ff6b6b 0%, #ee0979 100%); }
+.main-content :deep(.card:nth-child(2)) { background: linear-gradient(135deg, #ff9a3d 0%, #ff6b35 100%); }
+.main-content :deep(.card:nth-child(3)) { background: linear-gradient(135deg, #ffd93d 0%, #f7971e 100%); }
+.main-content :deep(.card:nth-child(4)) { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+.main-content :deep(.card:nth-child(5)) { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+.main-content :deep(.card:nth-child(6)) { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.main-content :deep(.card:nth-child(7)) { background: linear-gradient(135deg, #c471f5 0%, #fa71cd 100%); }
 </style>
