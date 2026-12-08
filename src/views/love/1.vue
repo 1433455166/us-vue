@@ -29,10 +29,10 @@
 </template>
 
 <script>
-import PasswordGuard from '../components/PasswordGuard.vue'
-import AppTopSpace from '../components/AppTopSpace.vue'
+import PasswordGuard from '../../components/PasswordGuard.vue'
+import AppTopSpace from '../../components/AppTopSpace.vue'
 import Cookies from 'js-cookie'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../common/const'
+import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
 
 export default {
   components: {

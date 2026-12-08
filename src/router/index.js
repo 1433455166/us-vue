@@ -1,6 +1,10 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import { isMobileDevice } from "../utils/device";
 
+// love 页面模块（按需加载，供 /love 简写路由使用）
+const loveModules = import.meta.glob("../views/love/*.vue");
+const Waiting = () => import("../views/love/waiting.vue");
+
 const routes = [
     {
         path: "/",
@@ -17,8 +21,18 @@ const routes = [
     },
     {
         path: "/love",
-        component: () => import("../views/love.vue"),
+        redirect: () => `/love/${1 + Math.floor(Math.random() * 6)}`,
     },
+    // love/1 - love/6 真实页面（简写）
+    ...Array.from({ length: 6 }, (_, i) => ({
+        path: `/love/${i + 1}`,
+        component: loveModules[`../views/love/${i + 1}.vue`],
+    })),
+    // 待开发：7-10、520、920、1314（数组简化）
+    ...([7, 8, 9, 10, 520, 920, 1314]).map((n) => ({
+        path: `/love/${n}`,
+        component: Waiting,
+    })),
     {
         path: '/chat',
         name: 'Chat',
@@ -87,6 +101,25 @@ const routes = [
         path: '/gameList',
         name: 'gameList',
         component: () => import("../views/game/gameList.vue"),
+    },
+    {
+        path: "/canvas",
+        redirect: () => (Math.random() < 0.5 ? "/canvas/meteor" : "/canvas/petal"),
+    },
+    {
+        path: '/canvas/meteor',
+        name: 'meteor',
+        component: () => import("../views/canvas/meteor.vue"),
+    },
+    {
+        path: '/canvas/petal',
+        name: 'petal',
+        component: () => import("../views/canvas/petal.vue"),
+    },
+    {
+        path: '/:pathMatch(.*)*',
+        name: 'NotFound',
+        component: () => import("../views/404.vue"),
     }
 ];
 
@@ -100,7 +133,7 @@ const router = createRouter({
 // 已进入的页面（含 /pc）刷新时保持当前路由，不再强制跳转
 router.beforeEach((to) => {
   const mobile = isMobileDevice();
-  if (!mobile && to.path !== "/pc") {
+  if (!mobile && to.path !== "/pc" && !to.path.startsWith("/love")) {
     return "/pc";
   }
 });
