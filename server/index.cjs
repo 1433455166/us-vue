@@ -1,10 +1,8 @@
-import http from 'node:http';
-import https from 'node:https';
-import crypto from 'node:crypto';
+const http = require('http');
 
 // 独立中间件服务：承载 vite.config.js 中本地视频中间件的生产环境实现。
 // 线上 nginx（dist.conf）把 /local-video 反代到本服务。
-// 全部逻辑从 vite.config.js 原样迁移，无第三方依赖，仅用 Node 内置模块与全局 fetch。
+// 全部逻辑从 vite.config.js 迁移而来，无第三方依赖，仅用 Node 内置 http 模块。
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.MIDDLEWARE_PORT || 9528);
