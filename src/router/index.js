@@ -3,6 +3,8 @@ import { isMobileDevice } from "../utils/device";
 
 // love 页面模块（按需加载，供 /love 简写路由使用）
 const loveModules = import.meta.glob("../views/love/*.vue");
+// christmas 页面模块（按需加载）
+const christmasModules = import.meta.glob("../views/christmas/*.vue");
 const Waiting = () => import("../views/love/waiting.vue");
 
 const routes = [
@@ -23,16 +25,41 @@ const routes = [
         path: "/love",
         redirect: () => `/love/${1 + Math.floor(Math.random() * 6)}`,
     },
-    // love/1 - love/6 真实页面（简写）
-    ...Array.from({ length: 6 }, (_, i) => ({
+    // love/1 - love/8 真实页面（简写）
+    ...Array.from({ length: 8 }, (_, i) => ({
         path: `/love/${i + 1}`,
         component: loveModules[`../views/love/${i + 1}.vue`],
     })),
-    // 待开发：7-10、520、920、1314（数组简化）
-    ...([7, 8, 9, 10, 520, 920, 1314]).map((n) => ({
+    // love/9 烟花版（由 5.html 生成）；love/10 已合并进 love/8，通过主题按钮切换
+    {
+        path: "/love/9",
+        component: loveModules["../views/love/9.vue"],
+    },
+    {
+        path: "/love/10",
+        redirect: "/love/8?theme=10",
+    },
+    // 待开发：520、920、1314（数组简化）
+    ...([520, 920, 1314]).map((n) => ({
         path: `/love/${n}`,
         component: Waiting,
     })),
+    // christmas 圣诞主题页面
+    {
+        path: "/christmas/tree",
+        name: "ChristmasTree",
+        component: christmasModules["../views/christmas/ChristmasTree.vue"],
+    },
+    {
+        path: "/christmas/santa",
+        name: "SantaClaus",
+        component: Waiting,
+    },
+    {
+        path: "/christmas/sleigh",
+        name: "SantaSleigh",
+        component: Waiting,
+    },
     {
         path: '/chat',
         name: 'Chat',
@@ -117,6 +144,16 @@ const routes = [
         component: () => import("../views/canvas/petal.vue"),
     },
     {
+        path: '/canvas/fireworks',
+        name: 'fireworks',
+        component: () => import("../views/canvas/fireworks.vue"),
+    },
+    {
+        path: '/canvas/fireworksReal',
+        name: 'fireworksReal',
+        component: () => import("../views/canvas/fireworksReal.vue"),
+    },
+    {
         path: '/:pathMatch(.*)*',
         name: 'NotFound',
         component: () => import("../views/404.vue"),
@@ -133,7 +170,7 @@ const router = createRouter({
 // 已进入的页面（含 /pc）刷新时保持当前路由，不再强制跳转
 router.beforeEach((to) => {
   const mobile = isMobileDevice();
-  if (!mobile && to.path !== "/pc" && !to.path.startsWith("/love")) {
+  if (!mobile && to.path !== "/pc" && !to.path.startsWith("/love") && !to.path.startsWith("/christmas") && !to.path.startsWith("/canvas/fireworksReal")) {
     return "/pc";
   }
 });

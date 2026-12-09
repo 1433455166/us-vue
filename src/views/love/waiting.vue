@@ -4,8 +4,8 @@
     <BackButton />
     <div class="placeholder-content">
       <div class="heart">💗</div>
-      <h1>Love {{ num }}</h1>
-      <p>等待开发</p>
+      <h1>{{ title }}</h1>
+      <p>{{ subtitle }}</p>
     </div>
   </div>
 </template>
@@ -18,6 +18,9 @@ import BackButton from '../../components/BackButton.vue'
 
 const route = useRoute()
 const num = computed(() => route.path.split('/').pop())
+const isLove = computed(() => route.path.startsWith('/love'))
+const title = computed(() => (isLove.value ? `Love ${num.value}` : '待开发'))
+const subtitle = computed(() => (isLove.value ? '等待开发' : num.value))
 </script>
 
 <style scoped>
