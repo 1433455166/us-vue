@@ -51,6 +51,11 @@ const routes = [
         component: christmasModules["../views/christmas/ChristmasTree.vue"],
     },
     {
+        path: "/christmas/aurora",
+        name: "AuroraTree",
+        component: () => import("../views/christmas/AuroraNoel/index.vue"),
+    },
+    {
         path: "/christmas/santa",
         name: "SantaClaus",
         component: Waiting,
