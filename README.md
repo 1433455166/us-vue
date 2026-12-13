@@ -5,10 +5,8 @@
 ## 项目优化
 
 1. 音乐增加-分权限
-2. ai 聊天页面
-3. 列表优化-两列
-4. 本地视频播放
-5. 邮箱登录 /LZ-node/src/routes/loginVerification.js
+2. 邮箱登录 /LZ-node/src/routes/loginVerification.js
+3. love 新页面还不支持随机
 
 ## 响应式布局
 

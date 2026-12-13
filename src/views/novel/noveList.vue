@@ -53,8 +53,7 @@ import BackButton from '../../components/BackButton.vue'
 import SvgChevron from '../../components/svgIcon/SvgChevron.vue'
 import AppTopSpace from '../../components/AppTopSpace.vue'
 import { novels } from '../../data/novels.js'
-import Cookies from 'js-cookie'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
+import { getUserPermission, PERMISSION } from '../../common/auth'
 
 const router = useRouter()
 
@@ -71,11 +70,12 @@ const showBackToTop = ref(false)
 const filteredNovels = computed(() => {
   let result = [...novels]
 
-  // 权限过滤：访客（非测试/管理员）仅能查看短篇小说
-  const passwordLevel = getPasswordLevel(Cookies.get('accessPassword'))
-  if (passwordLevel === PASSWORD_LEVEL.GUEST) {
-    result = result.filter(novel => novel.novelType === 'short')
+  // 权限过滤：未登录不展示任何小说；登录后按 permission 字段控制可见小说（数值越小权限越高）
+  const userPermission = getUserPermission()
+  if (userPermission === null) {
+    return []
   }
+  result = result.filter(novel => userPermission <= (novel.permission ?? PERMISSION.USER))
   
   // 搜索筛选
   if (searchQuery.value) {

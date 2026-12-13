@@ -1,10 +1,8 @@
 <template>
   <div style="background-color: black">
     <AppTopSpace />
-    <canvas v-if="isAuthenticated" ref="canvas" width="100%" height="100%"></canvas>
-    <PasswordGuard v-else @success="handleAuthSuccess" />
+    <canvas ref="canvas" width="100%" height="100%"></canvas>
     <button
-      v-if="isAuthenticated"
       class="edit-btn"
       :class="{ active: btnActive }"
       @click="handleEditClick"
@@ -29,19 +27,15 @@
 </template>
 
 <script>
-import PasswordGuard from '../../components/PasswordGuard.vue'
 import AppTopSpace from '../../components/AppTopSpace.vue'
-import Cookies from 'js-cookie'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
+import { isLoggedIn } from '../../common/auth'
 
 export default {
   components: {
-    PasswordGuard,
     AppTopSpace
   },
   data() {
     return {
-      isAuthenticated: false,
       showEditModal: false,
       btnActive: false,
       lover: '',
@@ -49,18 +43,13 @@ export default {
     }
   },
   mounted() {
-    // 检查cookie中是否有有效的访问密码
-    const storedPassword = Cookies.get('accessPassword')
-    if (getPasswordLevel(storedPassword) > PASSWORD_LEVEL.GUEST) {
-      this.isAuthenticated = true
-      this.$nextTick(this.initCanvas)
+    if (!isLoggedIn()) {
+      this.$router.replace('/login')
+      return
     }
+    this.$nextTick(this.initCanvas)
   },
   methods: {
-    handleAuthSuccess() {
-      this.isAuthenticated = true
-      this.$nextTick(this.initCanvas)
-    },
     handleEditClick() {
       if (this.btnActive) return
       this.btnActive = true

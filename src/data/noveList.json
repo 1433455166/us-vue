@@ -11,7 +11,13 @@
       "cover": "images/novel/nightfall.png",
       "description": "《黑夜降临》是一篇VR末日生存题材短篇小说，讲述三个朋友戴上VR设备闯入丧尸横行的末日废墟，与尸潮和巨婴Boss激战的故事。",
       "category": "科幻小说",
-      "tags": ["科幻", "游戏", "丧尸", "VR", "短篇"],
+      "tags": [
+        "科幻",
+        "游戏",
+        "丧尸",
+        "VR",
+        "短篇"
+      ],
       "rating": 8.5,
       "wordCount": "约4500字",
       "status": "已完结",
@@ -20,7 +26,8 @@
       "isHot": false,
       "isRecommend": true,
       "novelType": "short",
-      "views": 0
+      "views": 0,
+      "permission": 2
     },
     {
       "id": "unsheathed",
@@ -31,7 +38,13 @@
       "cover": "images/novel/unsheathed001.webp",
       "description": "《剑来》讲述寒微少年陈平安行走修行世界，在无数选择与磨难中守住本心，以剑问道、以理立身的漫长故事。",
       "category": "武侠小说",
-      "tags": ["武侠", "古武", "修真", "奇幻", "历史"],
+      "tags": [
+        "武侠",
+        "古武",
+        "修真",
+        "奇幻",
+        "历史"
+      ],
       "rating": 9.8,
       "wordCount": "10.2万字",
       "status": "已完结",
@@ -39,7 +52,8 @@
       "lastUpdate": "2026-01-15",
       "isHot": true,
       "isRecommend": true,
-      "views": 125000
+      "views": 125000,
+      "permission": 1
     },
     {
       "id": "threeBody1",
@@ -51,7 +65,13 @@
       "cover": "images/novel/trisomy002.png",
       "description": "《三体》是刘慈欣创作的系列长篇科幻小说，作品讲述了地球人类文明和三体文明的信息交流、生死搏杀及两个文明在宇宙中的兴衰历程。",
       "category": "科幻小说",
-      "tags": ["科幻", "硬科幻", "宇宙", "文明", "哲学"],
+      "tags": [
+        "科幻",
+        "硬科幻",
+        "宇宙",
+        "文明",
+        "哲学"
+      ],
       "rating": 9.4,
       "wordCount": "91.2万字",
       "status": "已完结",
@@ -59,7 +79,8 @@
       "lastUpdate": "2024-01-15",
       "isHot": true,
       "isRecommend": false,
-      "views": 1250
+      "views": 1250,
+      "permission": 1
     },
     {
       "id": "threeBody2",
@@ -71,7 +92,13 @@
       "cover": "images/novel/trisomy003.png",
       "description": "《三体》是刘慈欣创作的系列长篇科幻小说，作品讲述了地球人类文明和三体文明的信息交流、生死搏杀及两个文明在宇宙中的兴衰历程。",
       "category": "科幻小说",
-      "tags": ["科幻", "硬科幻", "宇宙", "文明", "哲学"],
+      "tags": [
+        "科幻",
+        "硬科幻",
+        "宇宙",
+        "文明",
+        "哲学"
+      ],
       "rating": 9.5,
       "wordCount": "91.2万字",
       "status": "已完结",
@@ -79,7 +106,8 @@
       "lastUpdate": "2024-11-15",
       "isHot": true,
       "isRecommend": true,
-      "views": 12500
+      "views": 12500,
+      "permission": 1
     },
     {
       "id": "threeBody3",
@@ -91,7 +119,13 @@
       "cover": "images/novel/trisomy004.png",
       "description": "《三体》是刘慈欣创作的系列长篇科幻小说，作品讲述了地球人类文明和三体文明的信息交流、生死搏杀及两个文明在宇宙中的兴衰历程。",
       "category": "科幻小说",
-      "tags": ["科幻", "硬科幻", "宇宙", "文明", "哲学"],
+      "tags": [
+        "科幻",
+        "硬科幻",
+        "宇宙",
+        "文明",
+        "哲学"
+      ],
       "rating": 9.3,
       "wordCount": "91.2万字",
       "status": "已完结",
@@ -99,7 +133,8 @@
       "lastUpdate": "2025-01-15",
       "isHot": true,
       "isRecommend": false,
-      "views": 1250
+      "views": 1250,
+      "permission": 1
     }
   ]
 }

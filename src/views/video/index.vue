@@ -1,6 +1,5 @@
 <template>
   <div class="video-page">
-    <PasswordGuard v-if="!isAuthorized" @success="handleAuthSuccess" />
     <header class="video-header">
       <AppTopSpace />
       <div class="video-header-inner">
@@ -80,31 +79,17 @@
 <script setup>
 import { ref, computed, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import Cookies from 'js-cookie'
 import message from '../../utils/message'
 import AppTopSpace from '../../components/AppTopSpace.vue'
-import PasswordGuard from '../../components/PasswordGuard.vue'
 import VideoPlayer from './components/VideoPlayer.vue'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
+import { isLoggedIn, isAdmin } from '../../common/auth'
 import { tabs } from './constants'
 import { formatSize, formatDuration, probeVideo, guessVideoMime, detectVideoCodec } from './utils'
 
 const router = useRouter()
 
 // 仅管理员可用
-const isAuthorized = ref(false)
-
-function isAdmin() {
-  return getPasswordLevel(Cookies.get('accessPassword')) >= PASSWORD_LEVEL.ADMIN
-}
-
-function handleAuthSuccess() {
-  if (isAdmin()) {
-    isAuthorized.value = true
-  } else {
-    message.error('视频播放器仅管理员可用')
-  }
-}
+const isAuthorized = ref(isAdmin())
 
 const activeTab = ref('local')
 
@@ -385,10 +370,16 @@ function switchTab(t) {
 }
 
 onMounted(() => {
-  restoreVideos()
-  if (isAdmin()) {
-    isAuthorized.value = true
+  if (!isLoggedIn()) {
+    router.replace('/login')
+    return
   }
+  if (!isAdmin()) {
+    message.error('视频播放器仅管理员可用')
+    router.replace('/index')
+    return
+  }
+  restoreVideos()
 })
 
 onBeforeUnmount(() => {

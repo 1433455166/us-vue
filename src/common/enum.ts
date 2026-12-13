@@ -12,6 +12,7 @@ export enum ROUTER_TYPE {
   musicList = 'musicList', // 音乐列表
   gameList = 'gameList', // 游戏列表
   video = 'video', // 视频播放
+  login = 'login', // 登录/注册
 };
 
 // java 接口地址

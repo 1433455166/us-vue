@@ -1,14 +1,11 @@
 <template>
   <div class="music-list-page">
     <AppTopSpace />
-    <PasswordGuard v-if="!isAuthenticated" @success="handleAuthSuccess" />
-    <template v-else>
-      <BackButton />
+    <BackButton />
       <MusicList 
         :music-list="musicList" 
         @play-song="handlePlaySong"
       />
-    </template>
   </div>
 </template>
 
@@ -18,19 +15,9 @@ import { useRouter } from 'vue-router'
 import BackButton from '../../components/BackButton.vue'
 import AppTopSpace from '../../components/AppTopSpace.vue'
 import MusicList from './components/MusicList.vue'
-import PasswordGuard from '../../components/PasswordGuard.vue'
-import Cookies from 'js-cookie'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
+import { isLoggedIn } from '../../common/auth'
 import musicListData from '../../data/musicList.json'
 import audio, { playerState, playSong } from '../../utils/audioPlayer'
-
-// 认证状态
-const isAuthenticated = ref(false)
-
-// 处理认证成功
-const handleAuthSuccess = () => {
-  isAuthenticated.value = true
-}
 
 // 音乐列表数据 - 从 JSON 文件导入
 const musicList = ref(musicListData)
@@ -56,9 +43,8 @@ function handleEnded() {
 
 // 页面加载时检查cookie
 onMounted(() => {
-  const storedPassword = Cookies.get('accessPassword')
-  if (getPasswordLevel(storedPassword) > PASSWORD_LEVEL.GUEST) {
-    isAuthenticated.value = true
+  if (!isLoggedIn()) {
+    router.replace('/login')
   }
   audio.addEventListener('ended', handleEnded)
 })

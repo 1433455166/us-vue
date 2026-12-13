@@ -20,6 +20,12 @@ export const getNovelChapterInfo = (params) => request.post("/lz-api/novel.chapt
 export const getPopDaily = () => request.get("/lz-api/pop.daily");
 export const getPopDailyV2 = () => request.get("/lz-api/pop.daily.v2");
 
+// 用户登录 / 注册（邮箱验证码登录 + 密码登录）
+export const sendLoginCode = (params) => request.post("/lz-api/auth.sendCode", params);
+export const verifyLoginCode = (params) => request.post("/lz-api/auth.verifyCode", params);
+export const registerUser = (params) => request.post("/lz-api/auth.register", params);
+export const passwordLogin = (params) => request.post("/lz-api/auth.passwordLogin", params);
+
 // java 接口测试
 // export const javaTest = () => request.get("/api/db-test/connection");
 // export const javaTest = () => request.get("/api/db-test/users-count");

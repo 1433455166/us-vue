@@ -1,41 +1,29 @@
 <template>
   <div class="music-container">
     <AppTopSpace />
-    <PasswordGuard v-if="!isAuthenticated" @success="handleAuthSuccess" />
-    <template v-else>
-      <BackButton class="music-back" />
+    <BackButton class="music-back" />
       <MusicPlayer
         :songs="playlist"
         :initial-index="currentSongIndex"
         :auto-play="initialPlaying"
         @song-change="handleSongChange"
       />
-    </template>
   </div>
 </template>
 
 <script setup>
 defineOptions({ name: 'music' })
 import { ref, onMounted, watch, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MusicPlayer from './components/MusicPlayer/index.vue'
 import BackButton from '../../components/BackButton.vue'
 import AppTopSpace from '../../components/AppTopSpace.vue'
-import PasswordGuard from '../../components/PasswordGuard.vue'
-import Cookies from 'js-cookie'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
+import { isLoggedIn } from '../../common/auth'
 import musicListData from '../../data/musicList.json'
-
-// 认证状态
-const isAuthenticated = ref(false)
 
 // 路由
 const route = useRoute()
-
-// 处理认证成功
-const handleAuthSuccess = () => {
-  isAuthenticated.value = true
-}
+const router = useRouter()
 
 // 播放列表数据 - 从 JSON 文件导入
 const playlist = ref(musicListData)
@@ -66,10 +54,8 @@ watch(() => route.query.songId, (newSongId) => {
 
 // 页面加载时的初始化
 onMounted(() => {
-  // 检查cookie中是否有有效的访问密码
-  const storedPassword = Cookies.get('accessPassword')
-  if (getPasswordLevel(storedPassword) > PASSWORD_LEVEL.GUEST) {
-    isAuthenticated.value = true
+  if (!isLoggedIn()) {
+    router.replace('/login')
   }
 
   console.log('音乐播放器已加载')

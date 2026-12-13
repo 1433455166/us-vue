@@ -4,7 +4,7 @@
         <AppTopSpace />
         <div class="header-icons">
             <button class="icon-entry" title="网站声明" aria-label="网站声明" @click="goDeclaration">📜</button>
-            <button class="icon-entry" title="访问密码" aria-label="访问密码" @click="showPasswordGuardFlag = true">🔑</button>
+            <button class="icon-entry" title="登录" aria-label="登录" @click="goLogin">🔑</button>
         </div>
         <div class="width-300">
             <h2>陈大爷</h2>
@@ -31,7 +31,6 @@
     >
         <DailyPop v-if="showModal" :daily-data="dailyPopData" />
     </BaseModal>
-    <PasswordModal v-model="showPasswordGuardFlag" />
     <BaseModal
         v-model="showMoreModal"
         title="更多页面"
@@ -56,13 +55,11 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ROUTER_TYPE } from '../common/enum'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../common/const'
-import Cookies from 'js-cookie'
+import { isAdmin } from '../common/auth'
 import message from '../utils/message'
 import { getPopDailyV2 } from '../utils/api'
 import DeviceCard from '../components/DeviceCard.vue'
 import DailyPop from '../components/DailyPop.vue'
-import PasswordModal from '../components/PasswordModal.vue'
 import BaseModal from '../components/Modal/BaseModal.vue';
 import AppTopSpace from '../components/AppTopSpace.vue';
 
@@ -84,7 +81,6 @@ const morePages = [
 ]
 
 const showModal = ref(false);
-const showPasswordGuardFlag = ref(false);
 const showMoreModal = ref(false);
 const baseModalRef = ref(null);
 const router = useRouter();
@@ -180,8 +176,7 @@ onMounted(() => {
 const handleCardClick = (data) => {
   // 更多页面：仅管理员（等级2）可打开
   if (data?.more) {
-    const level = getPasswordLevel(Cookies.get('accessPassword'))
-    if (level >= PASSWORD_LEVEL.ADMIN) {
+    if (isAdmin()) {
       showMoreModal.value = true
     } else {
       message.error('更多页面需要管理员身份访问')
@@ -200,6 +195,10 @@ const goTo = (path) => {
 
 const goDeclaration = () => {
   router.push(`/${ROUTER_TYPE.declaration}`)
+}
+
+const goLogin = () => {
+  router.push(`/${ROUTER_TYPE.login}`)
 }
 
 const handleConfirm = () => {

@@ -1,7 +1,5 @@
 <template>
   <div class="app">
-    <PasswordGuard v-if="!isAuthenticated" @success="handleAuthSuccess" />
-    <template v-else>
       <header class='header'>
           <AppTopSpace />
           <div class="width-300">
@@ -18,21 +16,18 @@
           :bgImage="item.bgImage"
         />
       </main>
-    </template>
   </div>
 </template>
 
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import NovelCard from './components/NovelCard.vue'
-import PasswordGuard from '../../components/PasswordGuard.vue'
 import AppTopSpace from '../../components/AppTopSpace.vue'
-import Cookies from 'js-cookie'
-import { getPasswordLevel, PASSWORD_LEVEL } from '../../common/const'
+import { isLoggedIn } from '../../common/auth'
 
-// 认证状态
-const isAuthenticated = ref(false)
+const router = useRouter()
 
 // 卡片数据
 // 个人喜爱的小说，个人阅读用，侵权联系删除
@@ -43,16 +38,10 @@ const cards = ref([
   { title: '卡片4' },
 ])
 
-// 处理认证成功
-const handleAuthSuccess = () => {
-  isAuthenticated.value = true
-}
-
-// 页面加载时检查cookie
+// 页面加载时检查登录状态，未登录跳转登录页
 onMounted(() => {
-  const storedPassword = Cookies.get('accessPassword')
-  if (getPasswordLevel(storedPassword) > PASSWORD_LEVEL.GUEST) {
-    isAuthenticated.value = true
+  if (!isLoggedIn()) {
+    router.replace('/login')
   }
 })
 </script>

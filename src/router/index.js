@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import { isMobileDevice } from "../utils/device";
+import { isLoggedIn, isAdmin } from "../common/auth";
 
 // love 页面模块（按需加载，供 /love 简写路由使用）
 const loveModules = import.meta.glob("../views/love/*.vue");
@@ -61,14 +62,9 @@ const routes = [
         component: christmasModules["../views/christmas/RotatingTree.vue"],
     },
     {
-        path: "/christmas/santa",
-        name: "SantaClaus",
-        component: Waiting,
-    },
-    {
-        path: "/christmas/sleigh",
-        name: "SantaSleigh",
-        component: Waiting,
+        path: "/christmas/particle",
+        name: "ParticleChristmasTree",
+        component: christmasModules["../views/christmas/ParticleTree.vue"],
     },
     {
         path: '/chat',
@@ -164,6 +160,16 @@ const routes = [
         component: () => import("../views/canvas/fireworksReal.vue"),
     },
     {
+        path: '/login',
+        name: 'login',
+        component: () => import("../views/login/index.vue"),
+    },
+    {
+        path: '/register',
+        name: 'register',
+        component: () => import("../views/register/index.vue"),
+    },
+    {
         path: '/:pathMatch(.*)*',
         name: 'NotFound',
         component: () => import("../views/404.vue"),
@@ -180,7 +186,7 @@ const router = createRouter({
 // 已进入的页面（含 /pc）刷新时保持当前路由，不再强制跳转
 router.beforeEach((to) => {
   const mobile = isMobileDevice();
-  if (!mobile && to.path !== "/pc" && !to.path.startsWith("/love") && !to.path.startsWith("/christmas") && !to.path.startsWith("/canvas/fireworksReal")) {
+  if (!mobile && to.path !== "/pc" && !to.path.startsWith("/love") && !to.path.startsWith("/christmas") && !to.path.startsWith("/canvas/fireworksReal") && !to.path.startsWith("/login") && !to.path.startsWith("/register")) {
     return "/pc";
   }
 });
@@ -192,6 +198,23 @@ router.beforeEach((to, from) => {
   if (topSpace !== undefined && to.query.topSpace === undefined) {
     return { ...to, query: { ...to.query, topSpace } };
   }
+});
+
+// 登录鉴权：未登录访问受保护页面跳转登录页；管理员专属页面额外校验
+const AUTH_REQUIRED_PREFIXES = ["/novel", "/bookList", "/music", "/musicList", "/gameList", "/love", "/video"];
+const ADMIN_REQUIRED_PREFIXES = ["/video"];
+
+router.beforeEach((to) => {
+  const needAuth = AUTH_REQUIRED_PREFIXES.some((p) => to.path === p || to.path.startsWith(p + "/"));
+  if (!needAuth) return true;
+
+  if (!isLoggedIn()) {
+    return { path: "/login", query: { redirect: to.fullPath } };
+  }
+  if (ADMIN_REQUIRED_PREFIXES.some((p) => to.path === p || to.path.startsWith(p + "/")) && !isAdmin()) {
+    return "/index";
+  }
+  return true;
 });
 
 export default router;
