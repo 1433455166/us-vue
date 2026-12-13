@@ -4,6 +4,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { createWorld } from './utils/scene'
 import { useSound, defaultTrack } from './utils/sound'
+import { getAssetUrl } from '../../../utils/asset'
 import { dateCountdown, defaultPhotos, localRead, localWrite, photoStorage } from './utils/data'
 import StarCover from './components/StarCover.vue'
 import Panel from './components/Panel.vue'
@@ -255,7 +256,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="aurora-noel" :data-lite="lite" @click.capture="onRootClick">
-    <audio :ref="sound.element" :src="defaultTrack" crossorigin="anonymous" preload="auto" loop />
+    <audio :ref="sound.element" :src="getAssetUrl(defaultTrack)" crossorigin="anonymous" preload="auto" loop />
 
     <button type="button" class="aurora-back" aria-label="返回" @click="goBack">
       <Icon name="arrow-left" :size="19" />
