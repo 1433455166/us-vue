@@ -79,9 +79,12 @@ const formatDate = (dateStr) => {
   return `${date.getMonth() + 1}月${date.getDate()}日`
 }
 
-// 图片加载失败时显示默认图片
+// 图片加载失败时显示默认图片（防止默认图也 404 时反复请求）
 const handleImageError = (e) => {
-    e.target.src = getAssetUrl('images/novel/novel002.png')
+    const img = e.target
+    if (img.dataset.fallbackApplied) return
+    img.dataset.fallbackApplied = 'true'
+    img.src = getAssetUrl('images/novel/novel002.png')
 }
 </script>
 <style scoped>
