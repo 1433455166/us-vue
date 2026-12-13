@@ -174,6 +174,19 @@ export default defineConfig(({ command, mode }) => {
         port: 9527,      // 你可以自定义端口，默认是 3000
         open: true       // 可选：启动时自动打开浏览器
     },
+    build: {
+        // three.js / hls.js 均为路由级懒加载的重型库，单独拆成 vendor chunk 便于长期缓存：
+        // 库版本不变时命中缓存，业务代码更新无需重新下载这些大文件
+        chunkSizeWarningLimit: 700,
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (id.includes('node_modules/three')) return 'vendor-three';
+                    if (id.includes('node_modules/hls.js')) return 'vendor-hls';
+                }
+            }
+        }
+    },
     css: {
     postcss: {
       plugins: [
