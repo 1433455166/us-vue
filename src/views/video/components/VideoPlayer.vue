@@ -62,7 +62,7 @@
 
 <script setup>
 import { ref, nextTick, onBeforeUnmount } from 'vue'
-import Hls from 'hls.js'
+import Hls from 'hls.js/light'
 import message from '../../../utils/message'
 import { formatTime } from '../utils'
 
