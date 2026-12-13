@@ -24,21 +24,17 @@ const routes = [
     },
     {
         path: "/love",
-        redirect: () => `/love/${1 + Math.floor(Math.random() * 6)}`,
+        redirect: () => `/love/${1 + Math.floor(Math.random() * 9)}`,
     },
-    // love/1 - love/8 真实页面（简写）
-    ...Array.from({ length: 8 }, (_, i) => ({
+    // love/1 - love/9 真实页面（简写）
+    ...Array.from({ length: 9 }, (_, i) => ({
         path: `/love/${i + 1}`,
         component: loveModules[`../views/love/${i + 1}.vue`],
     })),
-    // love/9 烟花版（由 5.html 生成）；love/10 已合并进 love/8，通过主题按钮切换
-    {
-        path: "/love/9",
-        component: loveModules["../views/love/9.vue"],
-    },
+    // love/10 待开发（等待页）
     {
         path: "/love/10",
-        redirect: "/love/8?theme=10",
+        component: Waiting,
     },
     // 待开发：520、920、1314（数组简化）
     ...([520, 920, 1314]).map((n) => ({
