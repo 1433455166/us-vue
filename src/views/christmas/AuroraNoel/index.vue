@@ -86,8 +86,9 @@ function onRootClick(event) {
   if (sceneReady.value && !coverVisible.value && !event.target.closest('[data-sound-toggle]')) sound.unlock()
 }
 function goBack() {
-  if (window.history.length > 1) router.go(-1)
-  else router.push('/index')
+//   if (window.history.length > 1) router.go(-1)
+//   else router.push('/index')
+    router.push('/index')
 }
 function onSettingsChange(value) { settings.value = value }
 function onModeChange(value) { mode.value = value }

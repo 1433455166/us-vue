@@ -14,7 +14,7 @@
 
     <main class="main-content">
       <DeviceCard
-        v-for="(item, index) in cards"
+        v-for="(item, index) in visibleCards"
         :key="index"
         :title="item.title"
         :content="item.content"
@@ -41,7 +41,7 @@
     >
         <div class="more-list">
             <div
-                v-for="page in morePages"
+                v-for="page in visibleMorePages"
                 :key="page.path"
                 class="more-item"
                 @click="goTo(page.path)"
@@ -52,10 +52,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ROUTER_TYPE } from '../common/enum'
 import { isAdmin } from '../common/auth'
+import { isChristmasActivityActive } from '../common/const'
 import message from '../utils/message'
 import { getPopDailyV2 } from '../utils/api'
 import DeviceCard from '../components/DeviceCard.vue'
@@ -63,23 +64,32 @@ import DailyPop from '../components/DailyPop.vue'
 import BaseModal from '../components/Modal/BaseModal.vue';
 import AppTopSpace from '../components/AppTopSpace.vue';
 
-// 卡片数据
+// 圣诞活动期内展示「圣诞快乐」卡片；活动期外该入口移到「更多页面」
+const christmasActive = isChristmasActivityActive()
+
+// 卡片数据（show 为 false 时不展示）
 const cards = ref([
   { title: '小说阅读', content: '热门小说，点击畅快阅读', router: ROUTER_TYPE.bookList },
   { title: '听歌曲', content: '精选好歌，点击随时聆听', router: ROUTER_TYPE.musicList },
   { title: '视频播放器', content: '视频播放器，流畅播放', router: ROUTER_TYPE.video },
   { title: '玩游戏', content: '休闲益智游戏，趣味挑战', router: ROUTER_TYPE.gameList },
-  { title: '地图', content: '查看地图，定位导航', router: ROUTER_TYPE.map },
+  { title: '地图', content: '查看地图，定位导航测试', router: ROUTER_TYPE.map },
+  { title: '圣诞快乐', content: '圣诞节快乐，快看圣诞树', router: ROUTER_TYPE.christmas, show: christmasActive },
   { title: '更多页面', content: '隐藏页面入口（仅管理员）', more: true },
-  { title: '弹窗测试', content: '点击弹出一个测试弹窗, 已弃用' },
-  { title: '卡片3', content: '卡片3 内容' },
+  { title: '卡片7', content: '卡片7 开发中' },
 ])
 
-// 更多页面内的页面入口
+// 更多页面内的页面入口（show 为 false 时不展示）
 const morePages = [
   { title: '💗 Love', path: '/love' },
-  { title: '💬 Chat', path: '/chat' }
+  { title: '💬 Chat', path: '/chat' },
+  { title: '🎄 Christmas', path: '/christmas', show: !christmasActive },
+  { title: '🎨 Canvas', path: '/canvas' }
 ]
+
+// 按 show 参数过滤展示项，未设置 show 时默认展示
+const visibleCards = computed(() => cards.value.filter(item => item.show !== false))
+const visibleMorePages = computed(() => morePages.filter(item => item.show !== false))
 
 const showModal = ref(false);
 const showMoreModal = ref(false);
@@ -334,12 +344,11 @@ const handleConfirm = () => {
   color: #000;
 }
 
-.main-content :deep(.card:nth-child(1)) { background: linear-gradient(135deg, #ff6b6b 0%, #ee0979 100%); }
-.main-content :deep(.card:nth-child(2)) { background: linear-gradient(135deg, #ff9a3d 0%, #ff6b35 100%); }
-.main-content :deep(.card:nth-child(3)) { background: linear-gradient(135deg, #ffd93d 0%, #f7971e 100%); }
-.main-content :deep(.card:nth-child(4)) { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
-.main-content :deep(.card:nth-child(5)) { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
-.main-content :deep(.card:nth-child(6)) { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-.main-content :deep(.card:nth-child(7)) { background: linear-gradient(135deg, #c471f5 0%, #fa71cd 100%); }
-.main-content :deep(.card:nth-child(8)) { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+.main-content :deep(.card:nth-child(7n+1)) { background: linear-gradient(135deg, #ff6b6b 0%, #ee0979 100%); }
+.main-content :deep(.card:nth-child(7n+2)) { background: linear-gradient(135deg, #ff9a3d 0%, #ff6b35 100%); }
+.main-content :deep(.card:nth-child(7n+3)) { background: linear-gradient(135deg, #ffd93d 0%, #f7971e 100%); }
+.main-content :deep(.card:nth-child(7n+4)) { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+.main-content :deep(.card:nth-child(7n+5)) { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+.main-content :deep(.card:nth-child(7n+6)) { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.main-content :deep(.card:nth-child(7n+7)) { background: linear-gradient(135deg, #c471f5 0%, #fa71cd 100%); }
 </style>

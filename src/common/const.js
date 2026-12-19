@@ -8,3 +8,11 @@ export const DEFAULT_TOP_SPACE = 44
 export function isTopSpaceOff(value) {
   return /^(0|false|no|off)$/i.test(String(value ?? '').trim())
 }
+
+// 圣诞活动时间窗口：下周六（2026-12-26）之前处于活动期
+export const CHRISTMAS_ACTIVITY_END = new Date('2026-12-26T00:00:00')
+
+// 判断是否处于圣诞活动期（默认首页展示圣诞页）
+export function isChristmasActivityActive() {
+  return new Date() < CHRISTMAS_ACTIVITY_END
+}

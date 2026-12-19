@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import { isMobileDevice } from "../utils/device";
 import { isLoggedIn, isAdmin } from "../common/auth";
+import { isChristmasActivityActive } from "../common/const";
 
 // love 页面模块（按需加载，供 /love 简写路由使用）
 const loveModules = import.meta.glob("../views/love/*.vue");
@@ -11,7 +12,14 @@ const Waiting = () => import("../views/love/waiting.vue");
 const routes = [
     {
         path: "/",
-        redirect: "/index",
+        redirect: (to) => {
+            const activity = to.query.activity;
+            // activity 默认值为 christmas；默认圣诞页仅在下周六之前展示，之后回到首页
+            if (activity === undefined && !isChristmasActivityActive()) return "/index";
+            if (activity === undefined || activity === "christmas") return "/christmas/aurora";
+            // activity=null 或清空时回到首页
+            return "/index";
+        },
     },
     {
         path: "/pc",
@@ -42,6 +50,13 @@ const routes = [
         component: Waiting,
     })),
     // christmas 圣诞主题页面
+    {
+        path: "/christmas",
+        redirect: () => {
+            const pages = ["/christmas/tree", "/christmas/aurora", "/christmas/rotating", "/christmas/particle"];
+            return pages[Math.floor(Math.random() * pages.length)];
+        },
+    },
     {
         path: "/christmas/tree",
         name: "ChristmasTree",

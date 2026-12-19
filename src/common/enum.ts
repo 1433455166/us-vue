@@ -14,6 +14,7 @@ export enum ROUTER_TYPE {
   video = 'video', // 视频播放
   map = 'map', // 地图
   login = 'login', // 登录/注册
+  christmas = 'christmas/aurora' // 圣诞节
 };
 
 // java 接口地址
