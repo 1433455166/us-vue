@@ -4,9 +4,9 @@
 
 ## 项目优化
 
-1. 音乐增加-分权限
-2. 邮箱登录 /LZ-node/src/routes/loginVerification.js
-3. love 新页面还不支持随机
+1. 简历
+2. 默认圣诞页面
+3. 音乐增加-分权限
 
 ## 响应式布局
 

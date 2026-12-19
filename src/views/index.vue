@@ -69,6 +69,7 @@ const cards = ref([
   { title: '听歌曲', content: '精选好歌，点击随时聆听', router: ROUTER_TYPE.musicList },
   { title: '视频播放器', content: '视频播放器，流畅播放', router: ROUTER_TYPE.video },
   { title: '玩游戏', content: '休闲益智游戏，趣味挑战', router: ROUTER_TYPE.gameList },
+  { title: '地图', content: '查看地图，定位导航', router: ROUTER_TYPE.map },
   { title: '更多页面', content: '隐藏页面入口（仅管理员）', more: true },
   { title: '弹窗测试', content: '点击弹出一个测试弹窗, 已弃用' },
   { title: '卡片3', content: '卡片3 内容' },
@@ -340,4 +341,5 @@ const handleConfirm = () => {
 .main-content :deep(.card:nth-child(5)) { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
 .main-content :deep(.card:nth-child(6)) { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
 .main-content :deep(.card:nth-child(7)) { background: linear-gradient(135deg, #c471f5 0%, #fa71cd 100%); }
+.main-content :deep(.card:nth-child(8)) { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
 </style>

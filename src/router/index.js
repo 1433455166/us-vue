@@ -107,6 +107,11 @@ const routes = [
         component: () => import("../views/lyrics.vue"),
     },
     {
+        path: '/map',
+        name: 'map',
+        component: () => import("../views/map/index.vue"),
+    },
+    {
         path: '/test',
         name: 'test',
         component: () => import("../views/test.vue"),
